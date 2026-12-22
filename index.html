@@ -128,6 +128,18 @@
   .btn:active:not(:disabled) { transform: scale(.97); }
   .btn:disabled { opacity: .35; }
   .primary { background: var(--accent); border-color: var(--accent); color: var(--on); }
+  .choices { grid-column: 2 / 4; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .choices .btn { min-width: 0; padding: 0; }
+  .choices .btn:disabled { opacity: 1; }
+  .choices .right { border-color: var(--good); color: var(--good); }
+  .choices .wrong { border-color: var(--bad); color: var(--bad); }
+  .deal #skipBtn { grid-column: 2 / 4; }
+  /* a question from an exam: its picture is what is read, the topic only a label */
+  .stage.exam .question { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+  .stage.exam .pic { max-height: 56vh; margin-bottom: 10px; background: #fff; cursor: zoom-in; }
+  .stage.exam .pic.big { max-height: none; width: 100%; cursor: zoom-out; }
+  .stage.exam { grid-template-rows: auto minmax(64px, auto) !important; min-height: 0; }
+  .stage.exam .under { padding-top: 10px; }
   .good { color: var(--good); }
   .bad { color: var(--bad); }
   @media (hover: hover) {
@@ -238,6 +250,8 @@
       <button class="btn sq" id="prevBtn" aria-label="Önceki kart" title="Önceki (←)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
       <button class="btn primary" id="showBtn" title="Cevabı göster (Boşluk)">Göster</button>
       <button class="btn sq" id="tipBtn" aria-label="İpucu" title="İpucu (T)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M8.500 14.500a6 6 0 1 1 7 0c-.8.6-1 1.500-1 2.500h-5c0-1-.2-1.900-1-2.500Z"/></svg></button>
+      <div class="choices hidden" id="choices" role="group" aria-label="Şıklar"></div>
+      <button class="btn hidden" id="skipBtn"></button>
       <div class="grades" id="grades">
         <button class="btn good" id="knewBtn" title="Bildim (K)">Bildim</button>
         <button class="btn bad" id="didntBtn" title="Bilemedim (D ya da Boşluk)">Bilemedim</button>
@@ -249,6 +263,7 @@
   <div id="doneView" class="end hidden">
     <div class="fan" id="fan" aria-hidden="true"><i style="--a:-40deg"></i><i style="--a:-20deg"></i><i style="--a:40deg"></i><i style="--a:20deg"></i><i style="--a:0deg"></i></div>
     <h2 id="doneTitle"></h2>
+    <p class="help" id="doneNote"></p>
     <button class="btn" id="newCheckDoneBtn">Baştan başla</button>
   </div>
 
@@ -262,6 +277,7 @@
   </main>
 </div>
 
+<input class="hidden" type="file" id="fileInput" accept=".json,application/json">
 <dialog class="menu" id="menu" aria-labelledby="menuTitle" closedby="any">
   <header>
     <h2 id="menuTitle">Menü</h2>
@@ -269,8 +285,10 @@
   </header>
   <div id="menuMain">
     <div class="rows">
+      <button class="row hidden" id="mistakesBtn"><span>Yanlışlarım</span><span id="dueCount"></span></button>
       <button class="row" id="addBtn">Kart ekle</button>
       <button class="row" id="pasteBtn">Claude’dan aktar</button>
+      <button class="row" id="fileBtn">Soru dosyası aç</button>
       <button class="row" id="cardsBtn"><span>Kartlarım</span><span id="cardCount"></span></button>
     </div>
     <div class="rows">
@@ -440,6 +458,44 @@ try { shared = parseShared(sharedText = localStorage.getItem(SHARED_KEY) || "[]"
 function parseShared(text) {
   return JSON.parse(text).map(checkSet).flatMap(s => s.cards.map(c => cardOf("k:" + c.id, { subject: s.subject, topic: s.topic || "Genel" }, c)));
 }
+// ---------- Yanlışlarım: exam questions, only on this device ----------
+// They belong to the publishers, so they never go to kartlar.json: a file made by Claude is opened here
+// and the questions stay in this browser's IndexedDB. Each is { id, ders, konu, sinav, no, cevap, cozum, resim: Blob }.
+const MISTAKES = "Yanlışlarım";
+let questions = [], questionsRead = false;
+const promised = req => new Promise((done, fail) => { req.onsuccess = () => done(req.result); req.onerror = () => fail(req.error); });
+async function questionStore(mode, work) {
+  const open = indexedDB.open("quiz", 1);
+  open.onupgradeneeded = () => open.result.createObjectStore("questions", { keyPath: "id" });
+  const db = await promised(open);
+  try {
+    const t = db.transaction("questions", mode), ended = new Promise((done, fail) => { t.oncomplete = done; t.onabort = t.onerror = () => fail(t.error); });
+    const [result] = await Promise.all([work(t.objectStore("questions")), ended]);
+    return result;
+  } finally { db.close(); }
+}
+async function readQuestions() {
+  const rows = await questionStore("readonly", store => promised(store.getAll()));
+  for (const w of questions) URL.revokeObjectURL(w.qPic);
+  questions = rows.sort((x, y) => x.sinav < y.sinav ? -1 : x.sinav > y.sinav ? 1 : x.no - y.no).map(x => ({
+    key: "q:" + x.id, subject: MISTAKES, topic: x.ders, q: x.konu + " · " + x.no + ". soru", a: x.cevap, hint: "", sol: x.cozum, exam: true, qPic: URL.createObjectURL(x.resim), aPic: ""
+  }));
+  questionsRead = true;
+}
+
+// A question comes back days later, not minutes: 1 day after a miss, then 3, 7 and 21 days after knowing it
+const DUE_KEY = "flashcards.due.v1", GAPS = [3, 7, 21];
+let due = {};   // card key → { step, day }; no entry: never asked, no day: learned
+try { due = JSON.parse(localStorage.getItem(DUE_KEY)) || {}; } catch (e) {}
+const dayIn = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv"); };   // 2026-12-31
+const isDue = k => !due[k] || (!!due[k].day && due[k].day <= dayIn(0));
+function reschedule(k, knew) {
+  if (knew && !isDue(k)) return;   // knowing it again on the same day proves nothing new
+  const step = knew ? (due[k]?.step || 0) + 1 : 0;
+  due[k] = { step, day: !knew ? dayIn(1) : step <= GAPS.length ? dayIn(GAPS[step - 1]) : null };
+  try { localStorage.setItem(DUE_KEY, JSON.stringify(due)); } catch (e) {}
+}
+
 const addedCards = () => [...shared, ...cards];   // everything that is not built in
 
 // What the list menu offers: each subject as a whole, then its topics
@@ -452,7 +508,7 @@ function indexCards() {
     if (!LISTS.has(id)) LISTS.set(id, { subject, topic, words: [] });
     LISTS.get(id).words.push(w);
   };
-  for (const w of [...BUILT_IN, ...addedCards()]) {
+  for (const w of [...BUILT_IN, ...addedCards(), ...questions]) {
     BY_KEY.set(w.key, w);
     put(w.subject === ENGLISH ? "All" : JSON.stringify([w.subject]), w.subject, "", w);
     put(w.list || JSON.stringify([w.subject, w.topic]), w.subject, w.topic, w);
@@ -504,6 +560,7 @@ function save() {
 
 const selected = () => LISTS.get($("listSel").value);
 const wordsInSelection = () => selected().words;
+const inMistakes = () => selected().subject === MISTAKES;
 const inEnglish = () => selected().subject === ENGLISH;
 
 function shuffleArr(a) {
@@ -530,6 +587,7 @@ const failedIn = r => r.words.filter(k => r.results[k]);
 
 // The round that follows r, or null when nothing is left
 function following(r) {
+  if (inMistakes()) return null;   // the calendar decides when these come back
   const failed = failedIn(r);
   let keys, extra = { prevFailed: failed };
   if (r.check) { keys = failed; extra = { drill: 1 }; }
@@ -541,6 +599,15 @@ function following(r) {
 function load() {
   const sel = $("listSel").value;
   session = data.sessions[sel];
+  if (inMistakes()) {
+    session = session || { round: null, practice: null, history: [] };
+    const r = session.round;
+    if (r && r.i > 0 && r.i < r.words.length) { if (!r.all) r.words = r.words.filter((k, i) => i < r.i || isDue(k)); }
+    else {
+      const today = wordsInSelection().map(keyOf).filter(isDue);
+      session.round = today.length ? makeRound((session.history.at(-1)?.n || 0) + 1, today) : null;
+    }
+  }
   if (!session) {
     // First run: words already starred count as failed, so go straight to drilling them
     const starred = wordsInSelection().filter(isStarred).map(keyOf);
@@ -592,7 +659,7 @@ async function refreshShared() {
 // Cards that left a list leave its rounds too; added ones join the round that is under way
 function matchSessions(added = []) {
   for (const id of Object.keys(data.sessions)) {
-    if (!LISTS.has(id)) { delete data.sessions[id]; continue; }
+    if (!LISTS.has(id)) { if (questionsRead) delete data.sessions[id]; continue; }
     const s = data.sessions[id], keys = new Set(LISTS.get(id).words.map(keyOf));
     const keep = list => list.filter(k => keys.has(k));
     const trim = r => {
@@ -609,7 +676,7 @@ function matchSessions(added = []) {
     if (s.round) s.round.words = s.round.words.slice(0, s.round.i).concat(ordered([...s.round.words.slice(s.round.i), ...fresh]));
     else s.round = makeRound((s.history.at(-1)?.n || 0) + 1, fresh, { check: true });
   }
-  for (const k of stars) if (!BY_KEY.has(k)) stars.delete(k);
+  for (const k of stars) if (!BY_KEY.has(k) && (questionsRead || !k.startsWith("q:"))) stars.delete(k);
   saveStars();
 }
 
@@ -686,6 +753,40 @@ function offerSets(sets) {
     $("pasteText").value = "";
   }, "primary");
 }
+// The file of exam questions: { "sorular": [{ id, ders, konu, sinav, no, cevap, cozum, resim: "data:image/…" }] }
+async function openQuestionFile(file) {
+  let rows;
+  try {
+    rows = await Promise.all(JSON.parse(await file.text()).sorular.map(async x => {
+      const ok = /^[\w-]{1,40}$/.test(x.id) && /^[A-E]$/.test(x.cevap) && Number.isInteger(x.no) && /^data:image\/(webp|png|jpeg);base64,/.test(x.resim)
+        && [[x.ders, 60], [x.konu, 200], [x.sinav, 120], [x.cozum, 2000]].every(([t, max]) => typeof t === "string" && t.length <= max) && x.ders;
+      if (!ok) throw new Error("not questions");
+      return { id: x.id, ders: x.ders, konu: x.konu, sinav: x.sinav, no: x.no, cevap: x.cevap, cozum: x.cozum, resim: await (await fetch(x.resim)).blob() };
+    }));
+    if (!rows.length) throw new Error("empty");
+  } catch (e) { return ask("Soruları ekle", "Bu dosya okunamadı. Claude’un hazırladığı yanlislarim.json dosyasını seç."); }
+  const fresh = rows.filter(x => !BY_KEY.has("q:" + x.id));
+  const counts = new Map();
+  for (const x of fresh) counts.set(x.ders, (counts.get(x.ders) || 0) + 1);
+  const what = fresh.length ? [...counts].map(([ders, n]) => ders + ": " + n + " soru").join("\n") : "Bu soruların hepsi zaten var. Çözümleri yenilenir.";
+  ask("Soruları ekle", what + "\n\nYalnızca bu cihazda durur.", async () => {
+    try {
+      await questionStore("readwrite", async store => { for (const x of rows) store.put(x); });
+      await readQuestions();
+    } catch (e) { return ask("Soruları ekle", NOT_SAVED); }
+    navigator.storage?.persist?.();
+    cardsChanged(fresh.map(x => "q:" + x.id), JSON.stringify([MISTAKES]));
+  }, "primary");
+}
+async function removeQuestion(key) {
+  try {
+    await questionStore("readwrite", async store => { store.delete(key.slice(2)); });
+    await readQuestions();
+  } catch (e) { return ask("Soruyu sil", NOT_SAVED); }
+  delete due[key];
+  try { localStorage.setItem(DUE_KEY, JSON.stringify(due)); } catch (e) {}
+  cardsChanged([]);
+}
 async function readAddress() {
   if (!location.hash.startsWith("#k=")) return;
   const text = location.hash;
@@ -702,7 +803,7 @@ function openForm(card) {
   const draft = !card && !editing && ($("fQ").value || $("fA").value);   // closed half-way: keep what was typed
   if (!draft) {
     const l = selected();
-    $("fSubject").value = card ? card.subject : l.subject;
+    $("fSubject").value = card ? card.subject : inMistakes() ? "" : l.subject;
     $("fTopic").value = card ? card.topic : addedCards().some(c => c.subject === l.subject && c.topic === l.topic) ? l.topic : "";
     for (const [id, part] of [["fQ", "q"], ["fA", "a"], ["fHint", "hint"]]) $(id).value = card ? card[part] : "";
   }
@@ -742,7 +843,7 @@ function openCards() {
     const b = document.createElement("button");
     b.className = "row";
     for (const text of [c.q, c.a]) showText(b.appendChild(document.createElement("span")), text);
-    b.onclick = () => own.includes(c) ? openForm(c) : ask("Ortak kart", "Bu kartı Claude ekledi ve her cihazda görünüyor. Değiştirmek ya da silmek için Claude’a söyle.");
+    b.onclick = () => c.exam ? ask("Soruyu sil", c.q, () => removeQuestion(c.key)) : own.includes(c) ? openForm(c) : ask("Ortak kart", "Bu kartı Claude ekledi ve her cihazda görünüyor. Değiştirmek ya da silmek için Claude’a söyle.");
     return b;
   }));
   $("cardsNote").textContent = all.length ? "" : "Burada eklenmiş kart yok.";
@@ -888,6 +989,13 @@ function render() {
       stopListening();
       // A test that began with starred words only never checked the others
       setText($("doneTitle"), session.history.some(h => h.check) ? wordsInSelection().length + (inEnglish() ? " kelimenin" : " kartın") + " hepsini biliyorsun" : "Deste bitti");
+      $("doneNote").textContent = "";
+      $("newCheckDoneBtn").textContent = inMistakes() ? "Yine de hepsini çöz" : "Baştan başla";
+      if (inMistakes()) {
+        const next = wordsInSelection().map(w => due[w.key]?.day).filter(Boolean).sort()[0];
+        setText($("doneTitle"), next ? "Bugünlük bu kadar" : "Hepsini öğrendin");
+        if (next) $("doneNote").textContent = "Sıradaki: " + new Date(next + "T12:00").toLocaleDateString("tr", { day: "numeric", month: "long", weekday: "long" });
+      }
       openFan();
     }
     focusIn($(VIEWS[view]), 600, 0, 10);
@@ -897,7 +1005,7 @@ function render() {
   // Keyboard focus moves on when its button has just gone away
   const at = document.activeElement;
   if (at?.closest("main") && (!at.offsetParent || at.disabled))
-    ["didntBtn", "showBtn", "nextBtn", "newCheckDoneBtn"].map($).find(b => b.offsetParent)?.focus();
+    ["skipBtn", "didntBtn", "showBtn", "nextBtn", "newCheckDoneBtn"].map($).find(b => b.offsetParent)?.focus();
 }
 
 function renderCard(r, was, newCard, way) {
@@ -913,7 +1021,9 @@ function renderCard(r, was, newCard, way) {
   $("answer").lang = inEnglish() ? "en" : "tr";
   // The card's own hint: on the first tip, and next to the answer
   const hinted = !!w.hint && (revealed || !!tip.hint);
-  setText($("hint"), hinted ? w.hint : "");
+  setText($("hint"), hinted ? w.hint : revealed && w.sol || "");
+  if (newCard) $("qPic").classList.remove("big");
+  $("stage").classList.toggle("exam", !!w.exam);
   showPic($("qPic"), w.qPic);
   showPic($("aPic"), revealed ? w.aPic : "");
   $("starBtn").classList.toggle("on", starred);
@@ -921,8 +1031,18 @@ function renderCard(r, was, newCard, way) {
   if (newCard || was.revealed !== revealed || was.tips !== tip.n) renderAnswer(w, tip.n);
   $("answer").classList.toggle("ok", !!tip.ok);
   // Show and Tip until the answer is out, then the two grades
-  for (const id of ["showBtn", "tipBtn"]) $(id).classList.toggle("hidden", revealed);
-  $("grades").classList.toggle("hidden", !revealed);
+  for (const id of ["showBtn", "tipBtn"]) $(id).classList.toggle("hidden", revealed || !!w.exam);
+  $("grades").classList.toggle("hidden", !revealed || !!w.exam);
+  for (const id of ["choices", "skipBtn"]) $(id).classList.toggle("hidden", !w.exam);
+  if (w.exam) {
+    for (const b of $("choices").children) {
+      b.disabled = revealed;
+      b.classList.toggle("right", revealed && b.textContent === w.a);
+      b.classList.toggle("wrong", revealed && b.textContent === tip.pick && tip.pick !== w.a);
+    }
+    $("skipBtn").textContent = revealed ? "Devam" : "Bilmiyorum";
+    $("skipBtn").classList.toggle("primary", revealed);
+  }
   $("tipBtn").disabled = (hasMath(w.a) || tip.n >= (w.a.match(HIDDEN) || []).length) && (!w.hint || !!tip.hint);   // off once everything is out
   $("prevBtn").disabled = r.i === 0;
 
@@ -938,6 +1058,7 @@ function renderCard(r, was, newCard, way) {
 // Every letter keeps a slot of its own, so the ones already out stay where they are.
 const HIDDEN = /[\p{L}\p{N}]/gu;
 function renderAnswer(w, count) {
+  if (w.exam) { showText($("answer"), !revealed ? "" : tip.ok ? "Doğru" : "Cevap " + w.a); return; }
   if (revealed || !count) { showText($("answer"), revealed ? w.a : ""); return; }
   let left = count;
   $("answer").shown = null;
@@ -1082,6 +1203,8 @@ function renderMenu() {
   $("starCount").textContent = n;
   $("starredBtn").disabled = !n;
   $("clearStars").disabled = !stars.size;
+  $("mistakesBtn").classList.toggle("hidden", !questions.length);
+  $("dueCount").textContent = questions.filter(w => isDue(w.key)).length + " bekliyor";
   $("cardCount").textContent = wordsInSelection().filter(w => !w.list).length;
   for (const id of ["voiceHelp", "voiceKey"]) $(id).classList.toggle("hidden", !inEnglish());
 }
@@ -1119,6 +1242,16 @@ function reveal() {
   tip.heard = "";
   render();
 }
+// An exam question grades itself. No letter: "Bilmiyorum"
+function choose(letter) {
+  const r = current();
+  if (!r || r.i >= r.words.length || revealed) return;
+  tip.pick = letter;
+  tip.ok = letter === BY_KEY.get(r.words[r.i]).a;
+  revealed = true;
+  render();
+}
+const onExam = () => { const r = current(); return !!r && r.i < r.words.length && !!BY_KEY.get(r.words[r.i]).exam; };
 function giveTip() {
   const r = current();
   if (!r || r.i >= r.words.length || revealed || $("tipBtn").disabled) return;
@@ -1132,6 +1265,7 @@ function answer(knew) {
   const k = r.words[r.i];
   r.results[k] = !knew;
   const w = BY_KEY.get(k);
+  if (inMistakes()) reschedule(k, knew);
   if (!knew) setStar(w, true);   // knowing it never removes a star
   r.i++;
   revealed = false;
@@ -1189,6 +1323,7 @@ function openMenu() {
 function newCheck() {
   const last = session.history.at(-1);
   session.round = checkRound(last ? last.n + 1 : 1);
+  if (inMistakes()) session.round.all = true;   // asked for outright, due or not
   session.practice = null;
   revealed = false;
   save();
@@ -1200,6 +1335,15 @@ function newCheck() {
 $("showBtn").onclick = reveal;
 $("tipBtn").onclick = giveTip;
 $("micBtn").onclick = toggleVoice;
+$("choices").replaceChildren(...["A", "B", "C", "D", "E"].map(letter => {
+  const b = document.createElement("button");
+  b.className = "btn";
+  b.textContent = letter;
+  b.onclick = () => choose(letter);
+  return b;
+}));
+$("skipBtn").onclick = () => revealed ? answer(!!tip.ok) : choose("");
+$("qPic").onclick = () => { if (onExam()) $("qPic").classList.toggle("big"); };
 $("knewBtn").onclick = () => answer(true);
 $("didntBtn").onclick = () => answer(false);
 $("prevBtn").onclick = prev;
@@ -1253,6 +1397,13 @@ $("pasteForm").onsubmit = async e => {
   try { sets = await readSets($("pasteText").value); } catch (err) { $("pasteNote").textContent = BAD_CODE; return; }
   offerSets(sets);
 };
+$("mistakesBtn").onclick = () => { $("menu").close(); $("listSel").value = JSON.stringify([MISTAKES]); $("listSel").onchange(); };
+$("fileBtn").onclick = () => $("fileInput").click();
+$("fileInput").onchange = () => {
+  const file = $("fileInput").files[0];
+  $("fileInput").value = "";   // so the same file can be opened again
+  if (file) openQuestionFile(file);
+};
 $("cardsBtn").onclick = openCards;
 $("cardsBack").onclick = showMain;
 $("copyBtn").onclick = copyLink;
@@ -1272,14 +1423,16 @@ document.addEventListener("keydown", e => {
     const r = current();
     if (e.repeat || !r) return;
     if (r.i >= r.words.length) continueTest();
+    else if (onExam()) $("skipBtn").click();
     else if (revealed) { if (!tip.ok) answer(false); }
     else reveal();
   }
+  else if (k === "ArrowLeft") { e.preventDefault(); prev(); }
+  else if (onExam()) { if (/^[a-e]$/i.test(k)) choose(k.toUpperCase()); }
   else if (k === "t" || k === "T") giveTip();
   else if (k === "s" || k === "S") toggleVoice();
   else if (k === "k" || k === "K") answer(true);
   else if (k === "d" || k === "D") answer(false);
-  else if (k === "ArrowLeft") { e.preventDefault(); prev(); }
 });
 
 // After a tap or click no button keeps focus, so Space goes to the word and not to that button
@@ -1310,11 +1463,13 @@ navigator.serviceWorker?.register("sw.js").catch(() => {});   // without it the 
 addEventListener("storage", e => { if (!e.key || e.key.startsWith("flashcards.")) location.reload(); });
 addEventListener("hashchange", readAddress);
 
-indexCards();
-matchSessions();
-$("listSel").value = LISTS.has(data.list) ? data.list : "All";
-load();
-refreshShared().then(readAddress);
+readQuestions().catch(() => {}).then(() => {
+  indexCards();
+  matchSessions();
+  $("listSel").value = LISTS.has(data.list) ? data.list : "All";
+  load();
+  return refreshShared();
+}).then(readAddress);
 </script>
 <!--
 Schibsted Grotesk, embedded above:
