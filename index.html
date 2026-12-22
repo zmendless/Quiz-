@@ -106,6 +106,8 @@
   .question, .answer, .hint { max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .katex { font-size: 1.12em; letter-spacing: 0; white-space: normal; overflow-wrap: normal; }
   .pic { display: block; max-width: 100%; max-height: 30vh; margin: 0 auto 16px; border-radius: 12px; }
+  /* the answer does not need as much room as the picture above it */
+  .stage:has(.top .pic:not(.hidden)) { grid-template-rows: auto minmax(130px, auto); }
   .stage:has(#qPic:not(.hidden)):has(#aPic:not(.hidden)) .pic { max-height: 19vh; }
   .under .pic { margin: 16px auto 0; }
   .pic[src$=".svg"], .pic[src$=".png"] { padding: 8px; background: #fff; }
