@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vocabulary Flashcards</title>
+<title>Ezber Kartları</title>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbfc">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111214">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="description" content="Learn English words from Turkish, one at a time.">
-<meta property="og:title" content="Vocabulary Flashcards">
-<meta property="og:description" content="Learn English words from Turkish, one at a time.">
+<meta name="description" content="Derslerini kart kart ezberle.">
+<meta property="og:title" content="Ezber Kartları">
+<meta property="og:description" content="Derslerini kart kart ezberle.">
 <meta property="og:url" content="https://zmendless.github.io/Quiz-/">
 <meta property="og:image" content="https://zmendless.github.io/Quiz-/images/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="apple-mobile-web-app-title" content="Flashcards">
+<meta name="apple-mobile-web-app-title" content="Ezber">
 <style>
 @font-face {
   font-family: "Schibsted Grotesk";
@@ -66,7 +66,7 @@
 
   /* toolbar */
   .toolbar { display: flex; align-items: center; gap: 4px; color: var(--muted); }
-  .toolbar select { height: 44px; margin-right: auto; margin-left: -4px; padding: 0 4px; border: 0; border-radius: 10px; background: none; font-weight: 600; }
+  .toolbar select { min-width: 0; max-width: 60%; text-overflow: ellipsis; height: 44px; margin-right: auto; margin-left: -4px; padding: 0 4px; border: 0; border-radius: 10px; background: none; font-weight: 600; }
   .toolbar option { color: var(--text); background: var(--surface); }
   .round { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted);
     transition: background-color .2s, color .2s, opacity .2s; }
@@ -78,6 +78,7 @@
   .track { height: 3px; margin-top: 10px; border-radius: 2px; background: var(--line); overflow: hidden; }
   .track i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform .6s var(--ease); }
   .meta { display: flex; justify-content: space-between; align-items: center; height: 44px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #roundName, .row > span:first-child { font-variant-numeric: normal; }
   .leave { display: flex; align-items: center; gap: 6px; height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; background: none; transition: color .2s; }
   .leave .icon { width: 16px; height: 16px; }
 
@@ -94,6 +95,20 @@
   .question { margin: 0; max-width: 100%; font-size: clamp(2rem, 8vw, 3.5rem); font-weight: 700; line-height: 1.1; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
   .answer { min-height: 1.45em; font-size: clamp(1.4rem, 5.5vw, 2rem); font-weight: 500; color: var(--accent); text-wrap: balance; overflow-wrap: anywhere; transition: color .25s; }
   .answer.ok { color: var(--good); }
+  /* longer cards get smaller type */
+  .question, .answer, .hint, .missed li > span, .cards .row > span { white-space: pre-line; }
+  .question.mid { font-size: clamp(1.5rem, 6vw, 2.25rem); line-height: 1.2; letter-spacing: -.02em; }
+  .question.long { font-size: clamp(1.2rem, 4.8vw, 1.6rem); line-height: 1.3; letter-spacing: -.01em; }
+  .answer.mid { font-size: clamp(1.2rem, 4.8vw, 1.6rem); }
+  .answer.long { font-size: clamp(1.05rem, 4.2vw, 1.25rem); }
+  .hint { margin: 12px 0 0; color: var(--muted); text-wrap: balance; overflow-wrap: anywhere; }
+  .hint:empty { display: none; }
+  .question, .answer, .hint { max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .katex { font-size: 1.12em; letter-spacing: 0; white-space: normal; overflow-wrap: normal; }
+  .pic { display: block; max-width: 100%; max-height: 30vh; margin: 0 auto 16px; border-radius: 12px; }
+  .stage:has(#qPic:not(.hidden)):has(#aPic:not(.hidden)) .pic { max-height: 19vh; }
+  .under .pic { margin: 16px auto 0; }
+  .pic[src$=".svg"], .pic[src$=".png"] { padding: 8px; background: #fff; }
   .answer .w { display: inline-block; white-space: nowrap; margin: 0 .25em; }
   .answer .l { display: inline-block; width: .84em; }
   .heard { margin: 10px 0 0; font-size: 15px; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -107,6 +122,7 @@
     background: var(--surface); border: 1px solid var(--line); border-radius: 12px; font-weight: 600;
     transition: background-color .2s, border-color .2s, opacity .2s, transform .2s var(--ease); }
   .btn.sq { padding: 0; }
+  .grades .btn { min-width: 0; padding: 0 6px; }
   .btn:active:not(:disabled) { transform: scale(.97); }
   .btn:disabled { opacity: .35; }
   .primary { background: var(--accent); border-color: var(--accent); color: var(--on); }
@@ -130,9 +146,9 @@
   .missed { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 440px; max-height: min(280px, 34vh); overflow: auto; text-align: left; scrollbar-width: thin; }
   .missed li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 8px 10px 2px; border-top: 1px solid var(--line); }
   .missed li:first-child { border-top: 0; }
-  .missed span { overflow-wrap: anywhere; }
-  .missed span:first-child { color: var(--muted); }
-  .missed span:last-child { text-align: right; font-weight: 600; }
+  .missed li > span { min-width: 0; overflow-wrap: anywhere; }
+  .missed li > span:first-child { color: var(--muted); }
+  .missed li > span:last-child { text-align: right; font-weight: 600; }
   .fan { position: relative; width: 130px; height: 96px; margin-bottom: 24px; }
   .fan i { position: absolute; left: 43px; top: 14px; width: 44px; height: 62px; border-radius: 7px; background: var(--tile);
     border: 2px solid var(--line); box-shadow: 0 0 0 2px var(--bg); transform-origin: 50% 135%; transform: rotate(var(--a)); }
@@ -153,15 +169,26 @@
   .menu h2 { margin: 0; font-size: 18px; }
   .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; min-height: 48px; padding: 8px 10px; margin: 0; border: 0; border-radius: 10px;
     background: none; text-align: left; font-variant-numeric: tabular-nums; transition: background-color .2s; }
-  .row span:last-child:not(:first-child) { color: var(--muted); }
+  .row > span:last-child:not(:first-child) { color: var(--muted); }
   .row:disabled { opacity: .45; }
   @media (hover: hover) { .row:hover:not(:disabled) { background: var(--tile); } }
   .rows { margin: 0 -10px; }
   .rows + .rows { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
   .rows:empty { display: none; }
   .help { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
-  .confirmBar p { margin: 16px 0; }
-  .confirmBar div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+  .confirmBar p { margin: 16px 0; white-space: pre-line; }
+  .field { display: block; margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .field input, .field textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--bg); color: var(--text); font: 16px/1.4 "Schibsted Grotesk", system-ui, sans-serif; }
+  .field textarea { resize: vertical; min-height: 46px; field-sizing: content; max-height: 200px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .note { min-height: 1.45em; margin: 12px 0; font-size: 14px; color: var(--muted); }
+  /* a formula never breaks, so a wide one goes below its question */
+  .missed li:has(.katex), .cards .row:has(.katex) { flex-wrap: wrap; }
+  .missed li:has(.katex) > span:last-child, .cards .row:has(.katex) > span:last-child { margin-left: auto; max-width: 100%; padding-bottom: 2px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .cards .row > span:last-child { min-width: 0; text-align: right; }
+  .cards .row > span { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: normal; }
+  .confirmBar .buttons { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
 
   @media (hover: none) { .keys { display: none; } }
   @media (max-width: 560px) { .menu { margin-bottom: 16px; } }
@@ -177,19 +204,15 @@
 <div class="wrap">
 
   <div class="toolbar">
-    <select id="listSel" aria-label="Word list">
-      <option value="All">All words</option>
-      <option value="L1">List 1</option>
-      <option value="L2">List 2</option>
-    </select>
-    <button class="round" id="shuffleBtn" aria-label="Shuffle" title="Shuffle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
-    <button class="round" id="micBtn" aria-label="Voice"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-    <button class="round" id="menuBtn" aria-label="Menu" title="Menu" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
+    <select id="listSel" aria-label="Ders ve konu"></select>
+    <button class="round" id="shuffleBtn" aria-label="Karıştır" title="Karıştır"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+    <button class="round" id="micBtn" aria-label="Sesli cevap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="round" id="menuBtn" aria-label="Menü" title="Menü" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
   </div>
   <div class="track" aria-hidden="true"><i id="bar"></i></div>
   <div class="meta">
     <span id="roundName"></span>
-    <button class="leave hidden" id="leaveBtn" aria-label="Leave practice" title="Leave practice"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Practice</button>
+    <button class="leave hidden" id="leaveBtn" aria-label="Alıştırmadan çık" title="Alıştırmadan çık"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Alıştırma</button>
     <span id="pos"></span>
   </div>
 
@@ -198,21 +221,24 @@
   <div id="cardView">
     <div class="stage" id="stage">
       <div class="top">
-        <button class="round starBtn" id="starBtn" aria-label="Star this word" title="Star"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9Z"/></svg></button>
+        <button class="round starBtn" id="starBtn" aria-label="Yıldızla" title="Yıldızla"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9Z"/></svg></button>
+        <img class="pic hidden" id="qPic" alt="Sorunun resmi">
         <h1 class="question" id="question" lang="tr"></h1>
       </div>
       <div class="under">
-        <div class="answer" id="answer" lang="en" aria-live="polite"></div>
+        <div class="answer" id="answer" aria-live="polite"></div>
+        <p class="hint" id="hint" aria-live="polite"></p>
+        <img class="pic hidden" id="aPic" alt="Cevabın resmi">
         <p class="heard" id="heard" aria-live="polite"></p>
       </div>
     </div>
     <div class="deal">
-      <button class="btn sq" id="prevBtn" aria-label="Previous word" title="Previous (←)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
-      <button class="btn primary" id="showBtn" title="Show the English (Space)">Show</button>
-      <button class="btn sq" id="tipBtn" aria-label="Tip: one more letter" title="Tip (T)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M8.500 14.500a6 6 0 1 1 7 0c-.8.6-1 1.500-1 2.500h-5c0-1-.2-1.900-1-2.500Z"/></svg></button>
+      <button class="btn sq" id="prevBtn" aria-label="Önceki kart" title="Önceki (←)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+      <button class="btn primary" id="showBtn" title="Cevabı göster (Boşluk)">Göster</button>
+      <button class="btn sq" id="tipBtn" aria-label="İpucu" title="İpucu (T)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M8.500 14.500a6 6 0 1 1 7 0c-.8.6-1 1.500-1 2.500h-5c0-1-.2-1.900-1-2.500Z"/></svg></button>
       <div class="grades" id="grades">
-        <button class="btn good" id="knewBtn" title="Got it (K)">Got it</button>
-        <button class="btn bad" id="didntBtn" title="Not yet (D or Space)">Not yet</button>
+        <button class="btn good" id="knewBtn" title="Bildim (K)">Bildim</button>
+        <button class="btn bad" id="didntBtn" title="Bilemedim (D ya da Boşluk)">Bilemedim</button>
       </div>
     </div>
   </div>
@@ -221,49 +247,89 @@
   <div id="doneView" class="end hidden">
     <div class="fan" id="fan" aria-hidden="true"><i style="--a:-40deg"></i><i style="--a:-20deg"></i><i style="--a:40deg"></i><i style="--a:20deg"></i><i style="--a:0deg"></i></div>
     <h2 id="doneTitle"></h2>
-    <button class="btn" id="newCheckDoneBtn">Start again</button>
+    <button class="btn" id="newCheckDoneBtn">Baştan başla</button>
   </div>
 
   <!-- Summary view -->
   <div id="summaryView" class="end hidden">
     <h2 id="sumTitle"></h2>
     <div class="pile" id="pile" aria-hidden="true"></div>
-    <ul class="missed" id="missed" aria-label="Words to go over again"></ul>
-    <button class="btn primary" id="nextBtn">Continue</button>
+    <ul class="missed" id="missed" aria-label="Tekrar edilecek kartlar"></ul>
+    <button class="btn primary" id="nextBtn">Devam</button>
   </div>
   </main>
 </div>
 
 <dialog class="menu" id="menu" aria-labelledby="menuTitle" closedby="any">
   <header>
-    <h2 id="menuTitle">Practise</h2>
-    <button class="round" id="closeBtn" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <h2 id="menuTitle">Menü</h2>
+    <button class="round" id="closeBtn" aria-label="Kapat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </header>
   <div id="menuMain">
     <div class="rows">
-      <button class="row" id="starredBtn"><span>Starred words</span><span id="starCount"></span></button>
+      <button class="row" id="addBtn">Kart ekle</button>
+      <button class="row" id="pasteBtn">Claude’dan aktar</button>
+      <button class="row" id="cardsBtn"><span>Kartlarım</span><span id="cardCount"></span></button>
+    </div>
+    <div class="rows">
+      <button class="row" id="starredBtn"><span>Yıldızlılar</span><span id="starCount"></span></button>
     </div>
     <div class="rows" id="historyList"></div>
     <div class="rows">
-      <button class="row hidden" id="installBtn">Install app</button>
-      <button class="row" id="newCheckBtn">Start again with every word</button>
-      <button class="row" id="clearStars">Clear all stars</button>
+      <button class="row hidden" id="installBtn">Uygulamayı yükle</button>
+      <button class="row" id="newCheckBtn">Bütün kartlarla baştan başla</button>
+      <button class="row" id="clearStars">Yıldızları temizle</button>
     </div>
-    <p class="help">Missed words come back for 3 rounds, then stay until you know them twice in a row.</p>
-    <p class="help">With voice on, say the word in English, or “tip”, “I don’t know” or “next”.</p>
-    <p class="help keys">Space show, then not yet · K got it · D not yet · T tip · S voice · ← previous</p>
+    <p class="help">Bilemediğin kartlar 3 tur geri gelir, sonra üst üste iki kez bilene kadar kalır.</p>
+    <p class="help" id="voiceHelp">Ses açıkken kelimeyi İngilizce söyle; “tip”, “I don’t know” ve “next” de olur.</p>
+    <p class="help keys">Boşluk göster, sonra bilemedim · K bildim · D bilemedim · T ipucu<span id="voiceKey"> · S ses</span> · ← önceki</p>
   </div>
   <div class="confirmBar hidden" id="confirmBar">
     <p id="confirmMsg"></p>
-    <div>
-      <button class="btn" id="confirmNo">Cancel</button>
-      <button class="btn bad" id="confirmYes"></button>
+    <div class="buttons">
+      <button class="btn" id="confirmNo">Vazgeç</button>
+      <button class="btn" id="confirmYes"></button>
+    </div>
+  </div>
+  <form class="confirmBar hidden" id="cardForm" autocomplete="off">
+    <div class="pair">
+      <label class="field">Ders<input id="fSubject" list="subjects" maxlength="60" required></label>
+      <label class="field">Konu<input id="fTopic" list="topics" maxlength="60" placeholder="Genel"></label>
+    </div>
+    <datalist id="subjects"></datalist>
+    <datalist id="topics"></datalist>
+    <label class="field">Soru<textarea id="fQ" rows="1" maxlength="600" required></textarea></label>
+    <label class="field">Cevap<textarea id="fA" rows="1" maxlength="600" required placeholder="Formül: $\frac{1}{2}mv^2$"></textarea></label>
+    <label class="field">İpucu ya da kodlama (isteğe bağlı)<textarea id="fHint" rows="1" maxlength="600"></textarea></label>
+    <p class="note" id="formNote" role="status"></p>
+    <div class="buttons">
+      <button class="btn" type="button" id="formBack">Geri</button>
+      <button class="btn bad" type="button" id="deleteBtn">Sil</button>
+      <button class="btn primary" id="formSave"></button>
+    </div>
+  </form>
+  <form class="confirmBar hidden" id="pasteForm">
+    <p class="help">Ders kitabının ya da notlarının fotoğrafını Claude’a gönder. Verdiği linki aç ya da buraya yapıştır.</p>
+    <label class="field">Link ya da kart kodu<textarea id="pasteText" rows="3" required></textarea></label>
+    <p class="note" id="pasteNote" role="status"></p>
+    <div class="buttons">
+      <button class="btn" type="button" id="pasteBack">Geri</button>
+      <button class="btn primary">Aktar</button>
+    </div>
+  </form>
+  <div class="confirmBar hidden" id="cardsPanel">
+    <div class="rows cards" id="cardList"></div>
+    <p class="note" id="cardsNote" role="status"></p>
+    <div class="buttons">
+      <button class="btn" id="cardsBack">Geri</button>
+      <button class="btn" id="copyBtn">Linkini kopyala</button>
+      <button class="btn bad" id="deleteAllBtn">Hepsini sil</button>
     </div>
   </div>
 </dialog>
 
 <script>
-// ---------- Word lists (exactly as given) ----------
+// ---------- Built-in English lists (exactly as given) ----------
 const RAW = {
 L1: `Travel abroad = Yurtdışına seyahat etmek
 Steal = Çalmak
@@ -349,21 +415,63 @@ Fascinate = Büyülemek
 For centuries = Asırlardır, yüz yıllardır`
 };
 
-// Parse "English = Turkish" lines (split on the first " = ")
-const WORDS = {};
-for (const list of Object.keys(RAW)) {
-  WORDS[list] = RAW[list].split("\n").filter(l => l.trim()).map(line => {
-    const i = line.indexOf(" = ");
-    return { list, en: line.slice(0, i), tr: line.slice(i + 3) };
-  });
+// Every card is { key, subject, topic, q, a, hint, qPic, aPic }. The built-in ones keep the keys they always had.
+const $ = id => document.getElementById(id);
+const ENGLISH = "İngilizce";
+const BUILT_IN = Object.keys(RAW).flatMap(list => RAW[list].split("\n").filter(l => l.trim()).map(line => {
+  const i = line.indexOf(" = ");   // split on the first " = "
+  const a = line.slice(0, i);
+  return { key: list + "|" + a, list, subject: ENGLISH, topic: "Liste " + list.slice(1), q: line.slice(i + 3), a, hint: "" };
+}));
+
+// The user's own cards
+const CARDS_KEY = "flashcards.cards.v1";
+let cards = [];
+try { cards = JSON.parse(localStorage.getItem(CARDS_KEY)) || []; } catch (e) {}
+
+// The cards in kartlar.json, which Claude writes and GitHub Pages brings to every device.
+// The last copy is kept here, so the page opens at once and without internet.
+const SHARED_KEY = "flashcards.shared.v1";
+const cardOf = (key, set, c) => ({ key, subject: set.subject, topic: set.topic, q: c.q, a: c.a, hint: c.hint, qPic: c.qPic, aPic: c.aPic });
+let sharedText = "", shared = [];
+try { shared = parseShared(sharedText = localStorage.getItem(SHARED_KEY) || "[]"); } catch (e) {}
+function parseShared(text) {
+  return JSON.parse(text).map(checkSet).flatMap(s => s.cards.map(c => cardOf("k:" + c.id, { subject: s.subject, topic: s.topic || "Genel" }, c)));
+}
+const addedCards = () => [...shared, ...cards];   // everything that is not built in
+
+// What the list menu offers: each subject as a whole, then its topics
+let LISTS = new Map();    // id → { subject, topic, words }
+let BY_KEY = new Map();   // card key → card
+function indexCards() {
+  LISTS = new Map([["All", { subject: ENGLISH, topic: "", words: [] }]]);
+  BY_KEY = new Map();
+  const put = (id, subject, topic, w) => {
+    if (!LISTS.has(id)) LISTS.set(id, { subject, topic, words: [] });
+    LISTS.get(id).words.push(w);
+  };
+  for (const w of [...BUILT_IN, ...addedCards()]) {
+    BY_KEY.set(w.key, w);
+    put(w.subject === ENGLISH ? "All" : JSON.stringify([w.subject]), w.subject, "", w);
+    put(w.list || JSON.stringify([w.subject, w.topic]), w.subject, w.topic, w);
+  }
+  const groups = new Map();
+  for (const [id, l] of LISTS) {
+    if (!groups.has(l.subject)) {
+      groups.set(l.subject, document.createElement("optgroup"));
+      groups.get(l.subject).label = l.subject;
+    }
+    groups.get(l.subject).append(new Option(l.topic || l.subject + ", tümü", id));
+  }
+  $("listSel").replaceChildren(...groups.values());
 }
 
 // ---------- Star storage (per list + word) ----------
 const STORE_KEY = "flashcards.stars.v1";
 let stars = new Set();
 try { stars = new Set(JSON.parse(localStorage.getItem(STORE_KEY) || "[]")); } catch (e) {}
-const keyOf = w => w.list + "|" + w.en;
-const isStarred = w => stars.has(keyOf(w));
+const keyOf = w => w.key;
+const isStarred = w => stars.has(w.key);
 function saveStars() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify([...stars])); } catch (e) {}
 }
@@ -377,14 +485,12 @@ function setStar(w, on) {
 // after which a word stays until it is known 2 rounds in a row.
 const DRILLS = 3;
 const TEST_KEY = "flashcards.tests.v1";
-const BY_KEY = new Map(Object.values(WORDS).flat().map(w => [keyOf(w), w]));
-const $ = id => document.getElementById(id);
 let data = {};
 try { data = JSON.parse(localStorage.getItem(TEST_KEY)) || {}; } catch (e) {}
 data.sessions = data.sessions || {};
 let session;          // { round, practice, history } for the selected list
 let revealed = false;
-let tip = { round: null, i: 0, n: 0 };   // letters shown and speech feedback for the current card
+let tip = { round: null, i: 0, n: 0 };   // letters shown, whether the card's own hint is out, and speech feedback for the current card
 let mic = null;                          // the speech recognizer while it is listening
 const Recognizer = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -394,10 +500,9 @@ function save() {
   try { localStorage.setItem(TEST_KEY, JSON.stringify(data)); } catch (e) {}
 }
 
-function wordsInSelection() {
-  const sel = $("listSel").value;
-  return sel === "All" ? Object.values(WORDS).flat() : WORDS[sel];
-}
+const selected = () => LISTS.get($("listSel").value);
+const wordsInSelection = () => selected().words;
+const inEnglish = () => selected().subject === ENGLISH;
 
 function shuffleArr(a) {
   for (let i = a.length - 1; i > 0; i--) {
@@ -418,7 +523,7 @@ function makeRound(n, keys, extra) {
   return { n, words: ordered(keys), i: 0, results: {}, prevFailed: [], ...extra };
 }
 const checkRound = n => makeRound(n, wordsInSelection().map(keyOf), { check: true });
-const roundTitle = r => "Round " + r.n;
+const roundTitle = r => r.n + ". tur";
 const failedIn = r => r.words.filter(k => r.results[k]);
 
 // The round that follows r, or null when nothing is left
@@ -445,6 +550,214 @@ function load() {
 }
 
 const current = () => session.practice || session.round;
+
+// ---------- The user's own cards ----------
+// Saves a new set of cards and brings every list's progress in line with it.
+// Returns false, with nothing changed, when the browser cannot store them.
+function setCards(next, added = [], show) {
+  try { localStorage.setItem(CARDS_KEY, JSON.stringify(next)); } catch (e) { return false; }
+  cards = next;
+  cardsChanged(added, show);
+  return true;
+}
+function cardsChanged(added, show) {
+  const was = $("listSel").value;
+  indexCards();
+  matchSessions(added);
+  $("listSel").value = [show, was, "All"].find(id => LISTS.has(id));
+  load();
+  save();
+}
+// Looks for new shared cards; without internet the last copy stays
+async function refreshShared() {
+  try {
+    const answer = await fetch("kartlar.json", { cache: "no-cache" });
+    if (!answer.ok) return;
+    const text = await answer.text();
+    if (text !== sharedText) {
+      const next = parseShared(text), had = new Set(shared.map(keyOf));
+      shared = next;
+      sharedText = text;
+      try { localStorage.setItem(SHARED_KEY, text); } catch (e) {}
+      cardsChanged(next.map(keyOf).filter(k => !had.has(k)));
+    }
+    // Pictures are fetched once ahead of time, so they are there offline too
+    for (const url of new Set(shared.flatMap(c => [c.qPic, c.aPic]).filter(Boolean)))
+      if (!await caches.match(url)) await fetch(url);
+  } catch (e) {}
+}
+
+// Cards that left a list leave its rounds too; added ones join the round that is under way
+function matchSessions(added = []) {
+  for (const id of Object.keys(data.sessions)) {
+    if (!LISTS.has(id)) { delete data.sessions[id]; continue; }
+    const s = data.sessions[id], keys = new Set(LISTS.get(id).words.map(keyOf));
+    const keep = list => list.filter(k => keys.has(k));
+    const trim = r => {
+      if (!r) return null;
+      const i = keep(r.words.slice(0, r.i)).length, words = keep(r.words);
+      return words.length ? { ...r, i, words, prevFailed: keep(r.prevFailed), results: Object.fromEntries(Object.entries(r.results).filter(([k]) => keys.has(k))) } : null;
+    };
+    s.round = trim(s.round);
+    s.practice = trim(s.practice);
+    s.history = s.history.map(h => { const words = keep(h.words); return { ...h, words, failed: Math.min(h.failed, words.length) }; }).filter(h => h.words.length);
+    const known = new Set([...(s.round?.words || []), ...s.history.flatMap(h => h.words)]);
+    const fresh = added.filter(k => keys.has(k) && !known.has(k));
+    if (!fresh.length) continue;
+    if (s.round) s.round.words = s.round.words.slice(0, s.round.i).concat(ordered([...s.round.words.slice(s.round.i), ...fresh]));
+    else s.round = makeRound((s.history.at(-1)?.n || 0) + 1, fresh, { check: true });
+  }
+  for (const k of stars) if (!BY_KEY.has(k)) stars.delete(k);
+  saveStars();
+}
+
+const fold = t => t.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
+// "kimya" joins the "Kimya" that is already there
+const sameName = (name, names) => names.find(n => fold(n) === fold(name)) || name;
+function placeOf(subject, topic) {
+  const all = [...LISTS.values()];
+  subject = sameName(subject.trim(), all.map(l => l.subject));
+  topic = sameName(topic.trim() || "Genel", addedCards().filter(c => c.subject === subject).map(c => c.topic));
+  return { subject, topic };
+}
+
+// ---------- Cards from Claude ----------
+// { "ders": "Kimya", "konu": "Asitler", "kartlar": [["soru", "cevap", "ipucu"], …] }, or a list of these.
+// kartlar.json holds the same, with each card as { id, soru, cevap, ipucu, resim, cevapResmi }.
+// A link carries the same thing after #k=, zlib-compressed, so it never reaches the server.
+async function pipe(bytes, through) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(through)).arrayBuffer());
+}
+async function unpack(code) {
+  const bytes = Uint8Array.from(atob(code.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  return new TextDecoder().decode(await pipe(bytes, new DecompressionStream("deflate")));
+}
+async function pack(sets) {
+  const bytes = await pipe(new TextEncoder().encode(JSON.stringify(sets)), new CompressionStream("deflate"));
+  return btoa(Array.from(bytes, b => String.fromCharCode(b)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+// Reads pasted text or an address; throws when any part of it is not cards
+async function readSets(text) {
+  const codes = [...text.matchAll(/#k=([\w-]+)/g)].map(m => m[1]);
+  const from = text.search(/[[{]/), to = Math.max(text.lastIndexOf("]"), text.lastIndexOf("}"));
+  const parts = codes.length ? await Promise.all(codes.map(unpack)) : [text.slice(from, to + 1)];
+  const sets = parts.flatMap(p => JSON.parse(p));
+  return sets.map(checkSet);
+}
+function checkSet(s) {
+  const str = (v, max) => {
+    if (typeof v !== "string" || v.length > max) throw new Error("not cards");
+    return v.trim();
+  };
+  const pic = v => !v ? "" : /^resimler\/[\w-]+\.(webp|png|jpg|svg)$/.test(v) ? v : str(null);
+  const list = s.kartlar.map(c => Array.isArray(c) ? { soru: c[0], cevap: c[1], ipucu: c[2] } : c).map(c => ({
+    id: c.id, q: str(c.soru, 600), a: str(c.cevap, 600), hint: str(c.ipucu ?? "", 600), qPic: pic(c.resim), aPic: pic(c.cevapResmi)
+  }));
+  const set = { subject: str(s.ders, 60), topic: str(s.konu ?? "", 60), cards: list };
+  if (!set.subject || !list.length || list.some(c => !c.q || !c.a)) throw new Error("not cards");
+  return set;
+}
+const BAD_CODE = "Kartlar okunamadı. Link eksik kopyalanmış olabilir.";
+const NOT_SAVED = "Kaydedilemedi. Tarayıcının depolama alanı dolu ya da kapalı.";
+
+function offerSets(sets) {
+  const next = cards.slice(), added = [], places = [];
+  for (const s of sets) {
+    const place = placeOf(s.subject, s.topic);
+    const have = new Set([...shared, ...next].filter(c => c.subject === place.subject && c.topic === place.topic).map(c => fold(c.q) + "\n" + fold(c.a)));
+    let n = 0;
+    for (const c of s.cards) {
+      const id = fold(c.q) + "\n" + fold(c.a);
+      if (have.has(id)) continue;
+      have.add(id);
+      const card = cardOf("c:" + crypto.randomUUID(), place, c);
+      next.push(card);
+      added.push(card.key);
+      n++;
+    }
+    if (n) places.push(place.subject + ", " + place.topic + ": " + n + " kart");
+  }
+  if (!added.length) return ask("Kartları ekle", "Bu kartların hepsi zaten var.");
+  const first = next.find(c => c.key === added[0]);
+  ask("Kartları ekle", places.join("\n"), () => {
+    if (!setCards(next, added, JSON.stringify([first.subject, first.topic]))) return ask("Kartları ekle", NOT_SAVED);
+    $("pasteText").value = "";
+  }, "primary");
+}
+async function readAddress() {
+  if (!location.hash.startsWith("#k=")) return;
+  const text = location.hash;
+  history.replaceState(null, "", location.pathname + location.search);
+  let sets;
+  try { sets = await readSets(text); } catch (e) { return ask("Kartları ekle", BAD_CODE); }
+  offerSets(sets);
+}
+
+// ---------- Adding and changing cards by hand ----------
+let editing = null;   // the card in the form, or null for a new one
+const ownCards = () => wordsInSelection().filter(w => w.key.startsWith("c:"));
+function openForm(card) {
+  const draft = !card && !editing && ($("fQ").value || $("fA").value);   // closed half-way: keep what was typed
+  if (!draft) {
+    const l = selected();
+    $("fSubject").value = card ? card.subject : l.subject;
+    $("fTopic").value = card ? card.topic : addedCards().some(c => c.subject === l.subject && c.topic === l.topic) ? l.topic : "";
+    for (const [id, part] of [["fQ", "q"], ["fA", "a"], ["fHint", "hint"]]) $(id).value = card ? card[part] : "";
+  }
+  editing = card || null;
+  $("subjects").replaceChildren(...[...new Set([...LISTS.values()].map(l => l.subject))].map(n => new Option("", n)));
+  fillTopics();
+  $("formNote").textContent = "";
+  $("deleteBtn").classList.toggle("hidden", !card);
+  $("formSave").textContent = card ? "Kaydet" : "Ekle";
+  showPanel("cardForm", card ? "Kartı düzenle" : "Kart ekle");
+  $(card || $("fSubject").value ? "fQ" : "fSubject").focus();
+}
+function fillTopics() {
+  const { subject } = placeOf($("fSubject").value, "");
+  $("topics").replaceChildren(...[...new Set(addedCards().filter(c => c.subject === subject).map(c => c.topic))].map(n => new Option("", n)));
+}
+function submitForm() {
+  const [q, a, hint] = ["fQ", "fA", "fHint"].map(id => $(id).value.trim());
+  const subject = $("fSubject").value.trim();
+  const missing = !subject ? "fSubject" : !q ? "fQ" : !a ? "fA" : "";
+  if (missing) { $("formNote").textContent = "Ders, soru ve cevap gerekli."; return $(missing).focus(); }
+  const card = { ...editing, key: editing ? editing.key : "c:" + crypto.randomUUID(), ...placeOf(subject, $("fTopic").value), q, a, hint };
+  const next = editing ? cards.map(c => c.key === card.key ? card : c) : [...cards, card];
+  if (!setCards(next, [card.key], editing ? undefined : JSON.stringify([card.subject, card.topic]))) return $("formNote").textContent = NOT_SAVED;
+  if (editing) return openCards();
+  for (const id of ["fQ", "fA", "fHint"]) $(id).value = "";
+  showText($("formNote"), "Eklendi: " + q);
+  $("fQ").focus();
+}
+function removeCards(keys) {
+  const gone = new Set(keys);
+  if (!setCards(cards.filter(c => !gone.has(c.key)))) ask("Kartları sil", NOT_SAVED);
+}
+function openCards() {
+  const own = ownCards(), all = wordsInSelection().filter(w => !w.list);
+  $("cardList").replaceChildren(...all.map(c => {
+    const b = document.createElement("button");
+    b.className = "row";
+    for (const text of [c.q, c.a]) showText(b.appendChild(document.createElement("span")), text);
+    b.onclick = () => own.includes(c) ? openForm(c) : ask("Ortak kart", "Bu kartı Claude ekledi ve her cihazda görünüyor. Değiştirmek ya da silmek için Claude’a söyle.");
+    return b;
+  }));
+  $("cardsNote").textContent = all.length ? "" : "Burada eklenmiş kart yok.";
+  for (const id of ["copyBtn", "deleteAllBtn"]) $(id).classList.toggle("hidden", !own.length);
+  showPanel("cardsPanel", selected().topic || selected().subject);
+}
+async function copyLink() {
+  const sets = new Map();
+  for (const c of ownCards()) {
+    if (!sets.has(c.topic)) sets.set(c.topic, { ders: c.subject, konu: c.topic, kartlar: [] });
+    sets.get(c.topic).kartlar.push(c.qPic || c.aPic ? { soru: c.q, cevap: c.a, ipucu: c.hint, resim: c.qPic, cevapResmi: c.aPic } : c.hint ? [c.q, c.a, c.hint] : [c.q, c.a]);
+  }
+  try {
+    await navigator.clipboard.writeText(location.origin + location.pathname + "#k=" + await pack([...sets.values()]));
+    $("cardsNote").textContent = "Kopyalandı. Başka bir cihazda aç ya da arkadaşına gönder.";
+  } catch (e) { $("cardsNote").textContent = "Kopyalanamadı."; }
+}
 
 // ---------- Motion ----------
 // One idea throughout: words come into focus and drift out of it.
@@ -490,9 +803,55 @@ function openFan() {
 const VIEWS = { card: "cardView", summary: "summaryView", done: "doneView" };
 let seen = {};   // what the last render showed, so that only real changes move
 
+// ---------- Formulas ----------
+// LaTeX between $…$ or $$…$$ is drawn by KaTeX, which only loads once a card needs it
+const MATH = /\$\$([^$]+)\$\$|\$([^$]+)\$/g;
+const hasMath = t => t.search(MATH) >= 0;
+const plainText = t => t.replace(MATH, (m, a, b) => a || b);
+let mathReady = null, mathDrawn = false;
+const addScript = src => new Promise((done, fail) => {
+  const s = document.createElement("script");
+  s.src = src; s.onload = done; s.onerror = fail;
+  document.head.append(s);
+});
+function loadMath() {
+  if (!mathReady) {
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = "katex/katex.min.css";
+    document.head.append(css);
+    mathReady = addScript("katex/katex.min.js").then(() => addScript("katex/mhchem.min.js")).then(() => { mathDrawn = true; });
+    mathReady.catch(() => { mathReady = null; });   // the source stays readable; the next card tries again
+  }
+  return mathReady;
+}
+function showText(el, text) {
+  el.shown = text;
+  if (!hasMath(text)) { el.textContent = text; return; }
+  if (!mathDrawn) {
+    el.textContent = plainText(text);
+    loadMath().then(() => { if (el.shown === text) drawMath(el, text); }, () => {});
+  } else drawMath(el, text);
+}
+function drawMath(el, text) {
+  const parts = [];
+  let at = 0;
+  for (const m of text.matchAll(MATH)) {
+    parts.push(text.slice(at, m.index));
+    const span = document.createElement("span");
+    katex.render("\\displaystyle " + (m[1] || m[2]), span, { throwOnError: false, strict: "ignore" });
+    parts.push(span);
+    at = m.index + m[0].length;
+  }
+  el.replaceChildren(...parts, text.slice(at));
+}
+function showPic(el, url) {
+  el.classList.toggle("hidden", !url);
+  if (url && el.getAttribute("src") !== url) el.src = url;
+}
+
 function setText(el, text) {
-  if (el.textContent === text) return false;
-  el.textContent = text;
+  if ((el.shown ?? el.textContent) === text) return false;
+  showText(el, text);
   return true;
 }
 
@@ -500,7 +859,7 @@ function render() {
   const r = current(), was = seen;
   const view = !r ? "done" : r.i >= r.words.length ? "summary" : "card";
   if (r && (tip.round !== r || tip.i !== r.i)) { stopListening(); tip = { round: r, i: r.i, n: 0 }; }
-  seen = { view, r, i: r ? r.i : 0, key: view === "card" ? r.words[r.i] : "", revealed, tips: tip.n };
+  seen = { view, r, i: r ? r.i : 0, key: view === "card" ? r.words[r.i] : "", revealed, tips: tip.n, hint: !!tip.hint };
   const newRound = r !== was.r;
   const newView = view !== was.view || (newRound && view !== "card");
   const newCard = view === "card" && (newRound || seen.key !== was.key);
@@ -526,7 +885,7 @@ function render() {
     else {
       stopListening();
       // A test that began with starred words only never checked the others
-      setText($("doneTitle"), session.history.some(h => h.check) ? "You know all " + wordsInSelection().length + " words" : "Pile cleared");
+      setText($("doneTitle"), session.history.some(h => h.check) ? wordsInSelection().length + (inEnglish() ? " kelimenin" : " kartın") + " hepsini biliyorsun" : "Deste bitti");
       openFan();
     }
     focusIn($(VIEWS[view]), 600, 0, 10);
@@ -542,7 +901,19 @@ function render() {
 function renderCard(r, was, newCard, way) {
   const w = BY_KEY.get(r.words[r.i]);
   const starred = isStarred(w);
-  setText($("question"), w.tr);
+  const size = t => {
+    const n = hasMath(t) ? t.replace(/\\[a-z]+|[\\{}$^_]/gi, "").length : t.length;   // what is seen, not the LaTeX source
+    return n > 90 ? "long" : n > 32 ? "mid" : "";
+  };
+  setText($("question"), w.q);
+  $("question").className = "question " + size(w.q);
+  $("answer").className = "answer " + size(w.a);
+  $("answer").lang = inEnglish() ? "en" : "tr";
+  // The card's own hint: on the first tip, and next to the answer
+  const hinted = !!w.hint && (revealed || !!tip.hint);
+  setText($("hint"), hinted ? w.hint : "");
+  showPic($("qPic"), w.qPic);
+  showPic($("aPic"), revealed ? w.aPic : "");
   $("starBtn").classList.toggle("on", starred);
   $("starBtn").setAttribute("aria-pressed", starred);
   if (newCard || was.revealed !== revealed || was.tips !== tip.n) renderAnswer(w, tip.n);
@@ -550,26 +921,29 @@ function renderCard(r, was, newCard, way) {
   // Show and Tip until the answer is out, then the two grades
   for (const id of ["showBtn", "tipBtn"]) $(id).classList.toggle("hidden", revealed);
   $("grades").classList.toggle("hidden", !revealed);
-  $("tipBtn").disabled = tip.n >= (w.en.match(/\p{L}/gu) || []).length;   // off once every letter is out
+  $("tipBtn").disabled = (hasMath(w.a) || tip.n >= (w.a.match(HIDDEN) || []).length) && (!w.hint || !!tip.hint);   // off once everything is out
   $("prevBtn").disabled = r.i === 0;
 
   if (newCard) focusIn($("question").parentElement, 420, 14 * way);   // with its star
   if (newCard && was.view !== "card") focusIn($("cardView"), 420);
   if (revealed && (newCard || !was.revealed)) { focusIn($("answer"), 380, 0, -8); focusIn($("grades"), 260); }
+  if (hinted && !revealed && !was.hint) focusIn($("hint"), 320, 0, 6);
   if (!revealed && was.revealed) focusIn($("showBtn"), 260);
   if (!revealed && tip.n > (newCard ? 0 : was.tips)) focusIn($("answer").querySelectorAll(".given")[tip.n - 1], 320, 0, 6);
 }
 
 // The full word, or the letters given so far with blanks for the rest.
 // Every letter keeps a slot of its own, so the ones already out stay where they are.
+const HIDDEN = /[\p{L}\p{N}]/gu;
 function renderAnswer(w, count) {
-  if (revealed || !count) { $("answer").textContent = revealed ? w.en : ""; return; }
+  if (revealed || !count) { showText($("answer"), revealed ? w.a : ""); return; }
   let left = count;
-  $("answer").replaceChildren(...w.en.split(" ").flatMap(word => {
+  $("answer").shown = null;
+  $("answer").replaceChildren(...w.a.split(/\s+/).flatMap(word => {
     const box = document.createElement("span");
     box.className = "w";
     for (const c of word) {
-      if (!/\p{L}/u.test(c)) { box.append(c); continue; }
+      if (!c.match(HIDDEN)) { box.append(c); continue; }
       const slot = box.appendChild(document.createElement("span"));
       const given = left-- > 0;
       slot.className = given ? "l given" : "l";
@@ -582,7 +956,7 @@ function renderAnswer(w, count) {
 // One little card per word of the round: the known ones leave it, the missed ones stay
 function renderSummary(r) {
   const failed = failedIn(r), total = r.words.length;
-  $("sumTitle").textContent = (total - failed.length) + " of " + total;
+  $("sumTitle").textContent = (total - failed.length) + " / " + total;
   $("pile").replaceChildren(...r.words.map(k => {
     const c = document.createElement("i");
     if (!r.results[k]) c.className = "gone";
@@ -590,9 +964,9 @@ function renderSummary(r) {
   }));
   $("missed").replaceChildren(...failed.map(k => {
     const w = BY_KEY.get(k), li = document.createElement("li");
-    for (const [text, lang] of [[w.tr, "tr"], [w.en, "en"]]) {
+    for (const [text, lang] of [[w.q, "tr"], [w.a, inEnglish() ? "en" : "tr"]]) {
       const span = li.appendChild(document.createElement("span"));
-      span.textContent = text;
+      showText(span, text);
       span.lang = lang;
     }
     return li;
@@ -601,13 +975,14 @@ function renderSummary(r) {
 }
 
 function renderMic() {
-  const supported = !!Recognizer(), on = !!data.voice && supported;
+  const supported = !!Recognizer(), on = !!data.voice && supported && inEnglish();   // it only understands English
   // In voice mode every unanswered card listens by itself
   if (tip.ok) stopListening();
   else if (on && !mic && current() && !$("menu").open) startListening();
+  $("micBtn").classList.toggle("hidden", !inEnglish());
   $("micBtn").setAttribute("aria-pressed", on);
   $("micBtn").disabled = !supported;
-  $("micBtn").title = supported ? "Voice (S)" : "Voice needs Google Chrome";
+  $("micBtn").title = supported ? "Sesli cevap (S)" : "Sesli cevap için Google Chrome gerekir";
   if (setText($("heard"), tip.heard || "") && tip.heard) focusIn($("heard"), 260);
 }
 
@@ -625,7 +1000,7 @@ function stopListening() {
   m.abort();
 }
 function toggleVoice() {
-  if (!Recognizer()) return;
+  if (!Recognizer() || !inEnglish()) return;
   data.voice = !data.voice;
   stopListening();
   tip.heard = "";
@@ -634,7 +1009,7 @@ function toggleVoice() {
 }
 function startListening() {
   const r = current(), i = r.i;
-  const en = i < r.words.length ? BY_KEY.get(r.words[i]).en : "";   // "" on the round summary
+  const en = i < r.words.length ? BY_KEY.get(r.words[i]).a : "";   // "" on the round summary
   const m = mic = new (Recognizer())();
   m.lang = "en-US";
   m.maxAlternatives = 5;
@@ -667,7 +1042,7 @@ function startListening() {
     if (!ok && unsure) {
       return reveal();
     }
-    tip.heard = tip.ok ? "" : "“" + said[0] + "”? Try again";
+    tip.heard = tip.ok ? "" : "“" + said[0] + "”? Tekrar dene";
     if (tip.ok) {
       // Show the answer briefly, then move on as "I knew it"
       revealed = true;
@@ -681,10 +1056,10 @@ function startListening() {
     mic = null;
     data.voice = false;
     tip.heard = {
-      "not-allowed": "The microphone is blocked. Allow it in the browser.",
-      "audio-capture": "No microphone found.",
-      "network": "Couldn't reach Chrome's speech service. It needs internet and Google Chrome."
-    }[e.error] || "Voice didn't work (" + e.error + ").";
+      "not-allowed": "Mikrofon engellenmiş. Tarayıcıdan izin ver.",
+      "audio-capture": "Mikrofon bulunamadı.",
+      "network": "Chrome’un ses hizmetine ulaşılamadı. İnternet ve Google Chrome gerekir."
+    }[e.error] || "Sesli cevap çalışmadı (" + e.error + ").";
     save();
     render();
   };
@@ -696,7 +1071,7 @@ function renderMenu() {
   $("historyList").replaceChildren(...session.history.slice().reverse().map(h => {
     const b = document.createElement("button");
     b.className = "row";
-    for (const text of [roundTitle(h), h.words.length - h.failed + " of " + h.words.length])
+    for (const text of [roundTitle(h), h.words.length - h.failed + " / " + h.words.length])
       b.appendChild(document.createElement("span")).textContent = text;
     b.onclick = () => practise(h.words);
     return b;
@@ -705,6 +1080,8 @@ function renderMenu() {
   $("starCount").textContent = n;
   $("starredBtn").disabled = !n;
   $("clearStars").disabled = !stars.size;
+  $("cardCount").textContent = wordsInSelection().filter(w => !w.list).length;
+  for (const id of ["voiceHelp", "voiceKey"]) $(id).classList.toggle("hidden", !inEnglish());
 }
 
 // ---------- Actions ----------
@@ -743,7 +1120,8 @@ function reveal() {
 function giveTip() {
   const r = current();
   if (!r || r.i >= r.words.length || revealed || $("tipBtn").disabled) return;
-  tip.n++;
+  if (BY_KEY.get(r.words[r.i]).hint && !tip.hint) tip.hint = true;   // the card's own hint first, then letters
+  else tip.n++;
   render();
 }
 function answer(knew) {
@@ -775,28 +1153,35 @@ function toggleStar() {
   render();
   if (!still.matches) $("starBtn").firstElementChild.animate([{ transform: "scale(.7)" }, {}], { duration: 360, easing: EASE });
 }
-// The menu turns into the question, and back again on Cancel
-let onConfirm;
-function ask(title, message, action) {
-  $("confirmYes").classList.toggle("hidden", !action);   // without an action it is only a note
-  $("confirmNo").textContent = action ? "Cancel" : "Back";
+// The menu turns into a question, a form or a list, and back again
+const PANELS = ["menuMain", "confirmBar", "cardForm", "pasteForm", "cardsPanel"];
+function showPanel(id, title) {
+  for (const p of PANELS) $(p).classList.toggle("hidden", p !== id);
   $("menuTitle").textContent = title;
+  $("menu").scrollTop = 0;
+  if ($("menu").open) focusIn($(id), 260);
+}
+function showMain() {
+  renderMenu();
+  showPanel("menuMain", "Menü");
+}
+let onConfirm, askedAlone;
+function ask(title, message, action, kind = "bad") {
+  askedAlone = !$("menu").open;   // asked over the study screen, so Cancel goes back there
+  if (askedAlone) { stopListening(); $("menu").showModal(); }
+  $("confirmYes").classList.toggle("hidden", !action);   // without an action it is only a note
+  $("confirmYes").classList.toggle("bad", kind === "bad");
+  $("confirmYes").classList.toggle("primary", kind === "primary");
+  $("confirmNo").textContent = action ? "Vazgeç" : "Tamam";
   $("confirmYes").textContent = title;
   $("confirmMsg").textContent = message;
   onConfirm = action;
-  showConfirm(true);
+  showPanel("confirmBar", title);
   $("confirmNo").focus();
-}
-function showConfirm(on) {
-  $("menuMain").classList.toggle("hidden", on);
-  $("confirmBar").classList.toggle("hidden", !on);
-  if (!on) $("menuTitle").textContent = "Practise";
-  if ($("menu").open) focusIn($(on ? "confirmBar" : "menuMain"), 260);
 }
 function openMenu() {
   stopListening();
-  showConfirm(false);
-  renderMenu();
+  showMain();
   $("menu").showModal();
 }
 function newCheck() {
@@ -827,7 +1212,7 @@ $("menu").onclose = () => {
   render();   // voice picks up again
 };
 $("starredBtn").onclick = () => practise(wordsInSelection().filter(isStarred).map(keyOf));
-$("newCheckBtn").onclick = () => ask("Start again", "Your current round is replaced. History and stars stay.", newCheck);
+$("newCheckBtn").onclick = () => ask("Baştan başla", "Şu anki tur silinir. Geçmiş ve yıldızlar kalır.", newCheck);
 $("newCheckDoneBtn").onclick = newCheck;
 $("listSel").onchange = () => { $("listSel").blur(); load(); data.list = $("listSel").value; save(); };
 // Reorder only the cards not yet reached
@@ -839,21 +1224,45 @@ $("shuffleBtn").onclick = () => {
   save();
   render();
 };
-$("clearStars").onclick = () => ask("Clear stars", "This removes the stars from every list. Your rounds stay.", () => {
+$("clearStars").onclick = () => ask("Yıldızları temizle", "Bütün derslerdeki yıldızlar silinir. Turların kalır.", () => {
   stars.clear();
   saveStars();
   render();
 });
-$("confirmNo").onclick = () => { showConfirm(false); $("closeBtn").focus(); };
+$("confirmNo").onclick = () => {
+  if (askedAlone) return $("menu").close();
+  showMain();
+  $("closeBtn").focus();
+};
 $("confirmYes").onclick = () => {
   $("menu").close();
   onConfirm();
+};
+$("addBtn").onclick = () => openForm();
+$("fSubject").oninput = fillTopics;
+$("cardForm").onsubmit = e => { e.preventDefault(); submitForm(); };
+$("formBack").onclick = () => editing ? openCards() : showMain();
+$("deleteBtn").onclick = () => { const { key, q } = editing; ask("Kartı sil", plainText(q), () => removeCards([key])); };
+$("pasteBtn").onclick = () => { $("pasteNote").textContent = ""; showPanel("pasteForm", "Claude’dan aktar"); $("pasteText").focus(); };
+$("pasteBack").onclick = showMain;
+$("pasteForm").onsubmit = async e => {
+  e.preventDefault();
+  let sets;
+  try { sets = await readSets($("pasteText").value); } catch (err) { $("pasteNote").textContent = BAD_CODE; return; }
+  offerSets(sets);
+};
+$("cardsBtn").onclick = openCards;
+$("cardsBack").onclick = showMain;
+$("copyBtn").onclick = copyLink;
+$("deleteAllBtn").onclick = () => {
+  const keys = ownCards().map(keyOf);
+  ask("Hepsini sil", (selected().topic || selected().subject) + ": " + keys.length + " kart silinir. Bu geri alınamaz.", () => removeCards(keys));
 };
 
 document.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey || $("menu").open) return;
   const tag = (e.target.tagName || "").toLowerCase();
-  if (tag === "select" || tag === "input" || tag === "summary") return;
+  if (tag === "select") return;
   const k = e.key;
   if (k === " " || k === "Spacebar") {
     if (tag === "button") return;   // a focused button does its own job
@@ -888,15 +1297,22 @@ addEventListener("beforeinstallprompt", e => {
 });
 addEventListener("appinstalled", () => { installPrompt = null; $("installBtn").classList.add("hidden"); });
 $("installBtn").onclick = () => {
-  if (!installPrompt) return ask("Install app", "Tap Share in your browser, then “Add to Home Screen”.");
+  if (!installPrompt) return ask("Uygulamayı yükle", "Tarayıcıda Paylaş’a, sonra “Ana Ekrana Ekle”ye dokun.");
   installPrompt.prompt();
   installPrompt = null;   // each prompt works once
   $("installBtn").classList.add("hidden");
 };
 navigator.serviceWorker?.register("sw.js").catch(() => {});   // without it the page still works online
 
-$("listSel").value = data.list || "All";
+// Another tab changed something, for example by opening a link from Claude: start again from what is saved
+addEventListener("storage", e => { if (!e.key || e.key.startsWith("flashcards.")) location.reload(); });
+addEventListener("hashchange", readAddress);
+
+indexCards();
+matchSessions();
+$("listSel").value = LISTS.has(data.list) ? data.list : "All";
 load();
+refreshShared().then(readAddress);
 </script>
 <!--
 Schibsted Grotesk, embedded above:
