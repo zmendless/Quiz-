@@ -81,6 +81,9 @@
     margin-top: 18px; font-size: clamp(22px, 5.5vw, 32px); color: var(--accent);
     min-height: 1.3em; word-break: break-word;
   }
+  .answer.tip { white-space: pre-wrap; }
+  .heard { margin-top: 10px; min-height: 1.4em; font-size: 15px; color: var(--muted); }
+  .heard.ok { color: var(--good); font-weight: 700; }
   .hidden { display: none !important; }
 
   .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
@@ -113,12 +116,16 @@
   .confirmBar span { font-weight: 600; }
   .confirmBar div { display: flex; gap: 8px; }
   button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .history { margin-top: 18px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .history summary { cursor: pointer; font-weight: 600; }
+  .history .btn { display: block; width: 100%; margin-top: 8px; text-align: left; }
   .help { text-align: center; color: var(--muted); font-size: 13px; margin-top: 18px; }
 
   @media (max-width: 480px) {
     .controls { gap: 8px; }
     .controls .spacer { display: none; }
-    button.btn { flex: 1 1 45%; min-width: 0; }
+    button.btn { min-width: 0; }
+    .actions button.btn { flex: 1 1 0; padding: 14px 6px; font-size: 15px; }   /* each row stays one row */
     kbd { display: none; }
   }
 </style>
@@ -129,23 +136,29 @@
   <div class="controls">
     <label>List
       <select id="listSel">
+        <option value="All">All</option>
         <option value="L1">L1</option>
         <option value="L2">L2</option>
-        <option value="All">All</option>
       </select>
     </label>
-    <label><input type="checkbox" id="starOnly"> Starred only</label>
     <label><input type="checkbox" id="shuffle"> Shuffle</label>
     <span class="spacer"></span>
     <button class="btn small" id="clearStars">Clear all stars</button>
   </div>
 
   <div class="confirmBar hidden" id="confirmBar">
-    <span>Are you sure? This removes all stars from every list.</span>
+    <span id="confirmMsg"></span>
     <div>
-      <button class="btn small bad" id="confirmYes">Yes, clear</button>
+      <button class="btn small bad" id="confirmYes">Yes</button>
       <button class="btn small" id="confirmNo">Cancel</button>
     </div>
+  </div>
+
+  <div class="stats">
+    <b id="roundName"></b>
+  </div>
+  <div class="actions hidden" id="practiceBar">
+    <button class="btn small" id="leaveBtn">Back to my test</button>
   </div>
 
   <div class="stats">
@@ -160,18 +173,26 @@
       <button class="starBtn" id="starBtn" title="Star / unstar this word">★</button>
       <div class="question" id="question" lang="tr"></div>
       <div class="answer" id="answer"></div>
+      <div class="heard" id="heard" aria-live="polite"></div>
     </div>
     <div class="actions">
       <button class="btn" id="prevBtn">← Previous</button>
       <button class="btn primary" id="showBtn">Show English <kbd>Space</kbd></button>
-      <button class="btn good hidden" id="knewBtn">I knew it <kbd>K</kbd></button>
-      <button class="btn bad hidden" id="didntBtn">I didn't know it <kbd>D</kbd></button>
+      <button class="btn" id="tipBtn">Tip <kbd>T</kbd></button>
+    </div>
+    <div class="actions">
+      <button class="btn" id="micBtn"></button>
+    </div>
+    <div class="actions">
+      <button class="btn good" id="knewBtn">I knew it <kbd>K</kbd></button>
+      <button class="btn bad" id="didntBtn">I didn't know it <kbd>D</kbd></button>
     </div>
   </div>
 
-  <!-- Empty state -->
-  <div id="emptyView" class="card hidden">
-    <div class="empty" id="emptyMsg"></div>
+  <!-- All words cleared -->
+  <div id="doneView" class="card hidden">
+    <div class="empty">You've cleared every word in this test. Nice work!</div>
+    <div class="actions"><button class="btn primary" id="newCheckDoneBtn">Start a new check</button></div>
   </div>
 
   <!-- Summary view -->
@@ -182,12 +203,18 @@
       <div>I didn't know: <span class="d" id="sumDidnt">0</span></div>
     </div>
     <div class="actions">
-      <button class="btn primary" id="restartBtn">Restart</button>
-      <button class="btn" id="practiceStarBtn">Practice starred words</button>
+      <button class="btn primary" id="nextBtn"></button>
     </div>
   </div>
 
-  <div class="help">Keys: Space = show English · K = I knew it · D = I didn't know it · ← = previous</div>
+  <details class="history">
+    <summary>History and extra practice</summary>
+    <div id="historyList"></div>
+    <button class="btn small" id="starredBtn"></button>
+    <button class="btn small" id="newCheckBtn">Start a new check</button>
+  </details>
+
+  <div class="help">Keys: Space = show English, then skip · T = tip · S = voice on/off · say “tip”, “I don’t know” or “next” · K = I knew it · D = I didn't know it · ← = previous</div>
 </div>
 
 <script>
@@ -300,17 +327,32 @@ function setStar(w, on) {
   saveStars();
 }
 
-// ---------- State ----------
+// ---------- Test progress (saved per list, separate from stars) ----------
+// A check round tests every word. The failed ones are then drilled DRILLS times,
+// after which a word stays until it is known 2 rounds in a row.
+const DRILLS = 3;
+const TEST_KEY = "flashcards.tests.v1";
+const BY_KEY = new Map(Object.values(WORDS).flat().map(w => [keyOf(w), w]));
 const $ = id => document.getElementById(id);
-let deck = [];        // words in this round
-let idx = 0;          // current position
+let data = {};
+try { data = JSON.parse(localStorage.getItem(TEST_KEY)) || {}; } catch (e) {}
+data.sessions = data.sessions || {};
+let session;          // { round, practice, history } for the selected list
 let revealed = false;
-let results = [];     // per index: "k" | "d" | undefined
-let finished = false;
+let tip = { round: null, i: 0, n: 0 };   // letters shown and speech feedback for the current card
+let mic = null;                          // the speech recognizer while it is listening
+const Recognizer = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function save() {
+  data.list = $("listSel").value;
+  data.shuffle = $("shuffle").checked;
+  data.sessions[data.list] = session;
+  try { localStorage.setItem(TEST_KEY, JSON.stringify(data)); } catch (e) {}
+}
 
 function wordsInSelection() {
   const sel = $("listSel").value;
-  return sel === "All" ? Object.values(WORDS).flat() : WORDS[sel].slice();
+  return sel === "All" ? Object.values(WORDS).flat() : WORDS[sel];
 }
 
 function shuffleArr(a) {
@@ -320,46 +362,75 @@ function shuffleArr(a) {
   }
   return a;
 }
+// Shuffled, or in word-list order
+function ordered(keys) {
+  if ($("shuffle").checked) return shuffleArr(keys.slice());
+  const set = new Set(keys);
+  return [...BY_KEY.keys()].filter(k => set.has(k));
+}
 
-function startRound() {
-  let words = wordsInSelection();
-  if ($("starOnly").checked) words = words.filter(isStarred);
-  if ($("shuffle").checked) shuffleArr(words);
-  deck = words;
-  idx = 0;
+// results[key] is true when the word was failed
+function makeRound(n, keys, extra) {
+  return { n, words: ordered(keys), i: 0, results: {}, prevFailed: [], ...extra };
+}
+const checkRound = n => makeRound(n, wordsInSelection().map(keyOf), { check: true });
+const roundTitle = r => r.title || "Round " + r.n + " · " +
+  (r.check ? "Check" : r.drill ? "Drill " + r.drill + " of " + DRILLS : "Repeat");
+const failedIn = r => r.words.filter(k => r.results[k]);
+
+// The round that follows r, or null when nothing is left
+function following(r) {
+  const failed = failedIn(r);
+  let keys, extra = { prevFailed: failed };
+  if (r.check) { keys = failed; extra = { drill: 1 }; }
+  else if (r.drill && r.drill < DRILLS) { keys = r.words; extra.drill = r.drill + 1; }
+  else keys = r.words.filter(k => r.results[k] || r.prevFailed.includes(k));
+  return keys.length ? makeRound(r.n + 1, keys, extra) : null;
+}
+
+function load() {
+  const sel = $("listSel").value;
+  session = data.sessions[sel];
+  if (!session) {
+    // First run: words already starred count as failed, so go straight to drilling them
+    const starred = wordsInSelection().filter(isStarred).map(keyOf);
+    const round = starred.length ? makeRound(1, starred, { drill: 1 }) : checkRound(1);
+    session = { round, practice: null, history: [] };
+  }
   revealed = false;
-  results = [];
-  finished = false;
   render();
 }
 
+const current = () => session.practice || session.round;
+
 // ---------- Rendering ----------
 function render() {
-  // Starred count in the selected list (independent of the starred-only filter)
   $("starCount").textContent = wordsInSelection().filter(isStarred).length;
+  renderHistory();
 
-  const showCard = deck.length > 0 && !finished;
-  $("cardView").classList.toggle("hidden", !showCard);
+  const r = current();
+  const finished = !!r && r.i >= r.words.length;
+  $("cardView").classList.toggle("hidden", !r || finished);
   $("summaryView").classList.toggle("hidden", !finished);
-  $("emptyView").classList.toggle("hidden", deck.length > 0);
+  $("doneView").classList.toggle("hidden", !!r);
+  $("practiceBar").classList.toggle("hidden", !session.practice);
+  $("roundName").textContent = r ? roundTitle(r) : "All done";
 
-  if (deck.length === 0) {
-    $("pos").textContent = "0 / 0";
-    $("emptyMsg").textContent = $("starOnly").checked
-      ? "No starred words in this list. Nice work!"
-      : "No words in this list.";
-    return;
-  }
+  if (!r) { stopListening(); $("pos").textContent = "0 / 0"; return; }
 
+  if (tip.round !== r || tip.i !== r.i) { stopListening(); tip = { round: r, i: r.i, n: 0 }; }
   if (finished) {
-    $("pos").textContent = deck.length + " / " + deck.length;
-    $("sumKnew").textContent = results.filter(r => r === "k").length;
-    $("sumDidnt").textContent = results.filter(r => r === "d").length;
+    renderMic();   // still listens, for "next"
+    const didnt = failedIn(r).length;
+    $("pos").textContent = r.words.length + " / " + r.words.length;
+    $("sumDidnt").textContent = didnt;
+    $("sumKnew").textContent = r.words.length - didnt;
+    $("nextBtn").textContent = session.practice ? "Back to my test" : "Continue";
     return;
   }
 
-  const w = deck[idx];
-  $("pos").textContent = (idx + 1) + " / " + deck.length;
+  const w = BY_KEY.get(r.words[r.i]);
+  $("pos").textContent = (r.i + 1) + " / " + r.words.length;
   $("badge").textContent = w.list;
 
   const starred = isStarred(w);
@@ -374,71 +445,253 @@ function render() {
   $("starBtn").classList.toggle("on", starred);
   $("starBtn").textContent = starred ? "★" : "☆";
 
-  $("answer").textContent = revealed ? w.en : "";
-  $("showBtn").classList.toggle("hidden", revealed);
-  $("knewBtn").classList.toggle("hidden", !revealed);
-  $("didntBtn").classList.toggle("hidden", !revealed);
-  $("prevBtn").disabled = idx === 0;
+  let shown = 0;
+  const masked = [...w.en].map(c => /\p{L}/u.test(c) && shown++ >= tip.n ? "_" : c).join(" ");
+  const hinting = !revealed && tip.n > 0;
+  $("answer").textContent = revealed ? w.en : hinting ? masked : "";
+  $("answer").classList.toggle("tip", hinting);
+  $("tipBtn").disabled = revealed || tip.n >= shown;   // off once every letter is out
+  $("showBtn").disabled = revealed;
+  $("knewBtn").disabled = !revealed;
+  $("didntBtn").disabled = !revealed;
+  $("prevBtn").disabled = r.i === 0;
+  renderMic();
+}
+
+function renderMic() {
+  const supported = !!Recognizer();
+  // In voice mode every unanswered card listens by itself
+  if (tip.ok) stopListening();
+  else if (data.voice && supported && !mic) startListening();
+  if (revealed && !tip.ok) tip.heard = data.voice && supported ? "Say “next” or press Space." : "";
+  $("micBtn").innerHTML = (data.voice && supported ? "🎤 Voice: on" : "🎤 Voice: off") + " <kbd>S</kbd>";
+  $("micBtn").disabled = !supported;
+  $("heard").textContent = tip.heard || (supported ? "" : "Voice needs Google Chrome.");
+  $("heard").classList.toggle("ok", !!tip.ok);
+}
+
+// ---------- Voice ----------
+// Lower-case words only, with the British spellings in the lists matched to American ones
+const plain = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+  .replace(/\blicence\b/g, "license").replace(/\bmarvellous\b/g, "marvelous");
+// "Go out / go outside" accepts either; "(phone) charger" works with or without the brackets
+const accepted = en => en.split(" / ").flatMap(v => [plain(v), plain(v.replace(/\(.*?\)/g, ""))]);
+
+function stopListening() {
+  if (!mic) return;
+  const m = mic;
+  mic = null;
+  m.abort();
+}
+function toggleVoice() {
+  if (!Recognizer()) return;
+  data.voice = !data.voice;
+  stopListening();
+  tip.heard = "";
+  save();
+  render();
+}
+function startListening() {
+  const r = current(), i = r.i;
+  const en = i < r.words.length ? BY_KEY.get(r.words[i]).en : "";   // "" on the round summary
+  const m = mic = new (Recognizer())();
+  m.lang = "en-US";
+  m.maxAlternatives = 5;
+  m.interimResults = true;   // act while the word is still being spoken
+  // Events only count while this recognizer is still the active one (same card)
+  m.onresult = e => {
+    if (mic !== m) return;
+    const parts = [...e.results];
+    const final = parts[parts.length - 1].isFinal;
+    const said = (parts.length === 1 ? [...parts[0]].map(a => a.transcript)
+      : [parts.map(p => p[0].transcript).join("")]).map(t => t.trim());
+    const heard = said.map(plain);
+    const next = heard.includes("next");
+    const ok = !!en && !revealed && said.some(t => accepted(en).includes(plain(t)));
+    const wantsTip = heard.some(t => t === "tip" || t === "tips");
+    const unsure = heard.some(t => /^i (don ?t|do not) know$/.test(t));
+    // A half-heard phrase only counts once it matches something
+    if (!final && !(ok || next || (en && !revealed && (wantsTip || unsure)))) return;
+    stopListening();
+    if (!en) return next ? continueTest() : render();
+    if (revealed) return next ? answer(false) : render();
+    if (next) { revealed = true; return answer(false); }   // skipping counts as not knowing it
+    tip.ok = ok;
+    // Spoken commands, unless what was said is the answer itself
+    if (!ok && wantsTip) {
+      tip.heard = "";
+      giveTip();
+      return render();   // listen again even when no letters are left
+    }
+    if (!ok && unsure) {
+      return reveal();
+    }
+    tip.heard = tip.ok ? "✓ Correct!" : "I heard “" + said[0] + "”. Say it again, or press Space.";
+    if (tip.ok) {
+      // Show the answer briefly, then move on as "I knew it"
+      revealed = true;
+      setTimeout(() => { if (current() === r && r.i === i) answer(true); }, 500);
+    }
+    render();
+  };
+  m.onerror = e => {
+    // Silence is normal: onend starts listening again
+    if (mic !== m || e.error === "no-speech" || e.error === "aborted") return;
+    mic = null;
+    data.voice = false;
+    tip.heard = {
+      "not-allowed": "The microphone is blocked. Allow it in the browser.",
+      "audio-capture": "No microphone found.",
+      "network": "Couldn't reach Chrome's speech service. It needs internet and Google Chrome."
+    }[e.error] || "Voice didn't work (" + e.error + ").";
+    save();
+    render();
+  };
+  m.onend = () => { if (mic === m) { mic = null; render(); } };
+  tip.heard = tip.heard || "Listening… say it in English.";
+  m.start();
+}
+
+function renderHistory() {
+  $("historyList").replaceChildren(...session.history.slice().reverse().map(h => {
+    const b = document.createElement("button");
+    b.className = "btn small";
+    b.textContent = roundTitle(h) + " — " + h.words.length + " words, " + h.failed + " failed";
+    b.onclick = () => practise(roundTitle(h), h.words);
+    return b;
+  }));
+  const n = wordsInSelection().filter(isStarred).length;
+  $("starredBtn").textContent = "Practise starred words (" + n + ")";
+  $("starredBtn").disabled = !n;
 }
 
 // ---------- Actions ----------
+function practise(title, keys) {
+  const words = keys.filter(k => BY_KEY.has(k));
+  if (!words.length) return;
+  session.practice = makeRound(0, words, { title: "Practice: " + title.replace(/^Practice: /, "") });
+  revealed = false;
+  save();
+  render();
+}
+function leavePractice() {
+  session.practice = null;
+  revealed = false;
+  save();
+  render();
+}
+function continueTest() {
+  if (session.practice) return leavePractice();
+  const r = session.round;
+  if (!r || r.i < r.words.length) return;
+  session.history.push({ n: r.n, check: r.check, drill: r.drill, words: r.words, failed: failedIn(r).length });
+  session.round = following(r);
+  revealed = false;
+  save();
+  render();
+}
 function reveal() {
-  if (finished || !deck.length || revealed) return;
+  const r = current();
+  if (!r || r.i >= r.words.length || revealed) return;
   revealed = true;
   render();
 }
-function next() {
-  if (idx < deck.length - 1) { idx++; revealed = false; }
-  else { finished = true; }
+function giveTip() {
+  const r = current();
+  if (!r || r.i >= r.words.length || revealed || $("tipBtn").disabled) return;
+  tip.n++;
   render();
 }
 function answer(knew) {
-  if (finished || !deck.length || !revealed) return;
-  results[idx] = knew ? "k" : "d";
-  if (!knew) setStar(deck[idx], true);   // knowing it never removes a star
-  next();
+  const r = current();
+  if (!r || r.i >= r.words.length || !revealed) return;
+  const k = r.words[r.i];
+  r.results[k] = !knew;
+  if (!knew) setStar(BY_KEY.get(k), true);   // knowing it never removes a star
+  r.i++;
+  revealed = false;
+  save();
+  render();
 }
 function prev() {
-  if (!deck.length) return;
-  if (finished) { finished = false; idx = deck.length - 1; }
-  else if (idx > 0) idx--;
-  else return;
+  const r = current();
+  if (!r || r.i === 0) return;
+  r.i--;
   revealed = false;
+  save();
   render();
 }
 function toggleStar() {
-  if (finished || !deck.length) return;
-  const w = deck[idx];
+  const r = current();
+  if (!r || r.i >= r.words.length) return;
+  const w = BY_KEY.get(r.words[r.i]);
   setStar(w, !isStarred(w));
+  render();
+}
+let onConfirm;
+function ask(message, action) {
+  $("confirmMsg").textContent = message;
+  onConfirm = action;
+  $("confirmBar").classList.remove("hidden");
+}
+function newCheck() {
+  const last = session.history.at(-1);
+  session.round = checkRound(last ? last.n + 1 : 1);
+  session.practice = null;
+  revealed = false;
+  save();
   render();
 }
 
 // ---------- Events ----------
 $("showBtn").onclick = reveal;
+$("tipBtn").onclick = giveTip;
+$("micBtn").onclick = toggleVoice;
 $("knewBtn").onclick = () => answer(true);
 $("didntBtn").onclick = () => answer(false);
 $("prevBtn").onclick = prev;
 $("starBtn").onclick = toggleStar;
-$("restartBtn").onclick = startRound;
-$("practiceStarBtn").onclick = () => { $("starOnly").checked = true; startRound(); };
-$("listSel").onchange = startRound;
-$("starOnly").onchange = startRound;
-$("shuffle").onchange = startRound;
-$("clearStars").onclick = () => $("confirmBar").classList.remove("hidden");
+$("nextBtn").onclick = continueTest;
+$("leaveBtn").onclick = leavePractice;
+$("starredBtn").onclick = () => practise("starred words", wordsInSelection().filter(isStarred).map(keyOf));
+$("newCheckBtn").onclick = () => ask("Start over with every word? Your current round is replaced; history and stars stay.", newCheck);
+$("newCheckDoneBtn").onclick = newCheck;
+$("listSel").onchange = () => { $("listSel").blur(); $("confirmBar").classList.add("hidden"); load(); data.list = $("listSel").value; save(); };
+// Reorder only the cards not yet reached
+$("shuffle").onchange = () => {
+  $("shuffle").blur();
+  const r = current();
+  if (r) r.words = r.words.slice(0, r.i).concat(ordered(r.words.slice(r.i)));
+  revealed = false;
+  save();
+  render();
+};
+$("clearStars").onclick = () => ask("Remove all stars from every list? Your tests stay.", () => {
+  stars.clear();
+  saveStars();
+  render();
+});
 $("confirmNo").onclick = () => $("confirmBar").classList.add("hidden");
 $("confirmYes").onclick = () => {
   $("confirmBar").classList.add("hidden");
-  stars.clear();
-  saveStars();
-  if ($("starOnly").checked) startRound(); else render();
+  onConfirm();
 };
 
 document.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = (e.target.tagName || "").toLowerCase();
-  if (tag === "select" || tag === "input") return;
+  if (tag === "select" || tag === "input" || tag === "summary") return;
   const k = e.key;
-  if (k === " " || k === "Spacebar") { e.preventDefault(); reveal(); }
+  if (k === " " || k === "Spacebar") {
+    e.preventDefault();
+    const r = current();
+    if (e.repeat || !r) return;
+    if (r.i >= r.words.length) continueTest();
+    else if (revealed) { if (!tip.ok) answer(false); }
+    else reveal();
+  }
+  else if (k === "t" || k === "T") giveTip();
+  else if (k === "s" || k === "S") toggleVoice();
   else if (k === "k" || k === "K") answer(true);
   else if (k === "d" || k === "D") answer(false);
   else if (k === "ArrowLeft") { e.preventDefault(); prev(); }
@@ -449,7 +702,9 @@ document.addEventListener("click", e => {
   if (e.target.tagName === "BUTTON") e.target.blur();
 });
 
-startRound();
+$("listSel").value = data.list || "All";
+$("shuffle").checked = !!data.shuffle;
+load();
 </script>
 </body>
 </html>
