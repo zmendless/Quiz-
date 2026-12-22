@@ -9,6 +9,12 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="Learn English words from Turkish, one at a time.">
+<meta property="og:title" content="Vocabulary Flashcards">
+<meta property="og:description" content="Learn English words from Turkish, one at a time.">
+<meta property="og:url" content="https://zmendless.github.io/Quiz-/">
+<meta property="og:image" content="https://zmendless.github.io/Quiz-/images/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-title" content="Flashcards">
 <style>
 @font-face {
@@ -53,7 +59,7 @@
   .wrap { max-width: 680px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column;
     padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
   .hidden { display: none !important; }
-  button, select { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  button, select { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   button:disabled { cursor: default; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .icon { display: block; width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -803,17 +809,12 @@ function newCheck() {
 }
 
 // ---------- Events ----------
-// Show and Tip swap places with the grades: a double tap must not carry through to the other set.
-// Keyboard presses (detail 0) are deliberate and always count.
-let swappedAt = -1000;
-const settled = e => !e.detail || performance.now() - swappedAt > 350;
-const swap = () => { swappedAt = performance.now(); };
-$("showBtn").onclick = e => { if (settled(e)) { swap(); reveal(); } };
-const grade = (e, knew) => { if (settled(e)) { swap(); answer(knew); } };
-$("tipBtn").onclick = e => { if (settled(e)) giveTip(); };
+// Show and the grades share a spot, and every tap counts: tapping on the right side skips through words
+$("showBtn").onclick = reveal;
+$("tipBtn").onclick = giveTip;
 $("micBtn").onclick = toggleVoice;
-$("knewBtn").onclick = e => grade(e, true);
-$("didntBtn").onclick = e => grade(e, false);
+$("knewBtn").onclick = () => answer(true);
+$("didntBtn").onclick = () => answer(false);
 $("prevBtn").onclick = prev;
 $("starBtn").onclick = toggleStar;
 $("nextBtn").onclick = continueTest;
