@@ -73,11 +73,11 @@
     color: var(--muted); padding: 6px;
   }
   .starBtn.on { color: var(--star); }
-  .english {
+  .question {
     font-size: clamp(28px, 7vw, 44px); font-weight: 700; word-break: break-word;
   }
-  .english .mark { color: var(--star); margin-left: 8px; }
-  .turkish {
+  .question .mark { color: var(--star); margin-left: 8px; }
+  .answer {
     margin-top: 18px; font-size: clamp(22px, 5.5vw, 32px); color: var(--accent);
     min-height: 1.3em; word-break: break-word;
   }
@@ -131,7 +131,6 @@
       <select id="listSel">
         <option value="L1">L1</option>
         <option value="L2">L2</option>
-        <option value="L3">L3</option>
         <option value="All">All</option>
       </select>
     </label>
@@ -159,12 +158,12 @@
     <div class="card">
       <span class="badge" id="badge"></span>
       <button class="starBtn" id="starBtn" title="Star / unstar this word">★</button>
-      <div class="english" id="english"></div>
-      <div class="turkish" id="turkish"></div>
+      <div class="question" id="question" lang="tr"></div>
+      <div class="answer" id="answer"></div>
     </div>
     <div class="actions">
       <button class="btn" id="prevBtn">← Previous</button>
-      <button class="btn primary" id="showBtn">Show Turkish <kbd>Space</kbd></button>
+      <button class="btn primary" id="showBtn">Show English <kbd>Space</kbd></button>
       <button class="btn good hidden" id="knewBtn">I knew it <kbd>K</kbd></button>
       <button class="btn bad hidden" id="didntBtn">I didn't know it <kbd>D</kbd></button>
     </div>
@@ -188,107 +187,94 @@
     </div>
   </div>
 
-  <div class="help">Keys: Space = show Turkish · K = I knew it · D = I didn't know it · ← = previous</div>
+  <div class="help">Keys: Space = show English · K = I knew it · D = I didn't know it · ← = previous</div>
 </div>
 
 <script>
 // ---------- Word lists (exactly as given) ----------
 const RAW = {
-L1: `Climbing = Tırmanma sporu
-Do crossword puzzles = Bulmaca çözmek
-Do martial arts = Uzakdoğu sporları yapmak
-Fishing = Balık tutma
-Photography = Fotoğrafçılık
-Play chess = Satranç oynamak
-Play tennis = Tenis oynamak
-Play the guitar = Gitar çalmak
-Sculpture = Heykelcilik
-Snowboarding = Snowboard sporu
-Surfing = Sörf sporu
-Swimming = Yüzme
-Take photos = Fotoğraf çekmek
-Read magazines = Dergi okumak
-Embroidery = Nakış
-Write blogs = Blog yazmak
-Pottery = Çömlekçilik
-Gardening = Bahçecilik
-Do cycling = Bisiklet sporu yapmak
-Do camping = Kamp yapmak
-Make jewelry = Takı yapmak
-Go hiking = Yürüyüş sporu yapmak
-Arts and crafts = Sanat ve El sanatları
-Improve = Düzeltmek-Düzelmek
-Play table tennis = Masa tenisi oynamak
-Learn foreign languages = Yabancı dil öğrenmek
-Indoor activities = Kapalı alan aktiviteleri
-Outdoor activities = Açık alan aktiviteleri
-Physical health = Beden sağlığı
-Mental health = Akıl sağlığı
-Free-time = Boş vakit
-Build websites = Web sitesi yapmak
-Design websites = Web sitesi tasarlamak
-Watch documentaries = Belgesel izlemek
-Feel relaxed = Rahatlamak
-Nuts and bolts = Basit ayrıntılar
-My pleasure = Rica ederim
-You can say that again = Doğru, aynı fikirdeyim
-Fix ... = ...yi tamir etmek
+L1: `Travel abroad = Yurtdışına seyahat etmek
+Steal = Çalmak
+Travel by plane = Uçakla yolculuk yapmak
+Check in = (otel vb) Kayıt yaptırmak
+Forgetful = Unutkan
+Leave home = Evden çıkmak
+Mobile phone = Cep telefonu
+Wallet = Cüzdan
+Identity card = Kimlik kartı
+(phone) charger = Şarj aleti
 Glasses = Gözlük
-Beach = Sahil
-Tent = Çadır
-Altruism = Başkalarını düşünme`,
-L2: `Dislike = Hoşlanmamak
-Science fiction = Bilim kurgu
-Once a week = Haftada bir kez
-Twice a week = Haftada iki kez
-Specialise = Uzmanlaşmak
-Japanese = Japonca
-Chinese = Çince
-Take up a new hobby = Yeni bir hobiye başlamak
-Club = Kulüp
-Charity = Hayır kuruluşu
-Member = Üye
-Scholarship = Burs
+Driving license = Ehliyet
+Key = Anahtar
+Get shocked = Çok şaşırmak
+Work hard = Çok çalışmak
+Take an exam = Sınava girmek
+Do some research on ... = ... hk. biraz araştırma yapmak
+Go out / go outside = Dışarı çıkmak
+Egypt = Mısır
+Presenter = Sunucu (radyo, tv vb)
+Have the time of my life = Eğlenceli vakit geçirmek
+Pull my leg = Kafa bulmak
+In advance = Önceden, Daha önce
+Conquer = Feth etmek
+Philosopher = Filozof
+Empire = İmparatorluk
+Rule = Yönetmek, hüküm sürmek
+Get retired = Emekli olmak
 Pass away = Ölmek
+Above all = Hepsinden önemlisi
+Brave = Cesur
+Make lots of achievements = Pek çok başarı elde etmek
+Slipway = Gemi kızağı
+Cannon = Top
+Navy = Donanma
+Chain = Zincir
+Improve = Geliştirmek
+Fortress = Kale
+Occupy = İşgal etmek
+Lead (led) = Liderlik etmek
+Independence War = Kurtuluş Savaşı
+Establish = Kurmak
+Introduce new reforms = Yeni reformlar yapmak
+Leadership = Liderlik
+Science = Bilim
+Literature = Edebiyat
+Fine arts = Güzel sanatlar
+Architecture = Mimarlık
+And so on = Ve benzeri`,
+L2: `Heroically = Kahramanca
+President = Cumhurbaşkanı
+Republic = Cumhuriyet
+Political = Politik
+Social = Sosyal
+Reform = Reform
+Remarkable = Dikkat çekici
+Respect = Saygı duymak
 Inspiration = İlham
-Particularly = Özellikle
-Admiration = Hayranlık
-Incredibly = Son derece
-Worldwide = Dünya çapında
-Chemist = Kimyacı
-Typewriter = Daktilo
-Fencing = Eskrim
-Philanthropy = Hayırseverlik
-Unicycle = Tek tekerlekli bisiklet
-Award = Ödül
-Sound = Ses
-Skillful = Yetenekli
-be into ... = ...ya ilgi duymak
-Actor = Erkek sinema sanatçısı
-Actress = Bayan sinema sanatçısı
-Coordination = Kordinasyon
-Celebrity = Ünlü kişi
-Donate money = Para bağışlamak`,
-L3: `Contribution = Katkı
-Particularly = Özellikle
-Physics = Fizik
-Military doctor = Askerî doktor
-Attend school = Okula gitmek
-Gain = Kazanmak, elde etmek
-Admiration = Hayranlık
-Incredibly = İnanılmaz derecede
-Intelligent = Zeki, akıllı
-For this reason = Bu nedenle
-Theoretical = Teorik, kuramsal
-Faculty = Fakülte
-Soon afterwards = Kısa bir süre sonra
-Scholarship = Burs
-Do his doctorate = Doktorasını yapmak
-Postdoctoral studies = Doktora sonrası çalışmalar
+Leader = Lider
+be regarded as... = ...olarak görülmek
+Figure = Karakter, kişi
+Philosophy = Felsefe
+And so on = Ve benzeri
+Architect = Mimar
+Marvellous = Mükemmel
+Work = Eser
+Village = Köy
+Grow up = Büyümek
+Carpenter = Marangoz
+Officer = Subay
+Recruit = Askere almak
+Army = Ordu
+Ambitious = Hırslı
+Military campaign = Askeri harekât
+Syria = Suriye
+Masterpiece = Şaheser
 Attract attention = Dikkat çekmek
-Settle in ... = ...'ya yerleşmek
-Pass away = Vefat etmek, hayatını kaybetmek
-Inspiration = İlham, esin kaynağı`
+Undertake = Üstlenmek
+Lifetime = Ömür
+Pass away = Ölmek
+Fascinate = Büyülemek
+For centuries = Asırlardır, yüz yıllardır`
 };
 
 // Parse "English = Turkish" lines (split on the first " = ")
@@ -324,7 +310,7 @@ let finished = false;
 
 function wordsInSelection() {
   const sel = $("listSel").value;
-  return sel === "All" ? [...WORDS.L1, ...WORDS.L2, ...WORDS.L3] : WORDS[sel].slice();
+  return sel === "All" ? Object.values(WORDS).flat() : WORDS[sel].slice();
 }
 
 function shuffleArr(a) {
@@ -377,18 +363,18 @@ function render() {
   $("badge").textContent = w.list;
 
   const starred = isStarred(w);
-  const en = $("english");
-  en.textContent = w.en;
+  const q = $("question");
+  q.textContent = w.tr;
   if (starred) {
     const m = document.createElement("span");
     m.className = "mark";
     m.textContent = "★";
-    en.appendChild(m);
+    q.appendChild(m);
   }
   $("starBtn").classList.toggle("on", starred);
   $("starBtn").textContent = starred ? "★" : "☆";
 
-  $("turkish").textContent = revealed ? w.tr : "";
+  $("answer").textContent = revealed ? w.en : "";
   $("showBtn").classList.toggle("hidden", revealed);
   $("knewBtn").classList.toggle("hidden", !revealed);
   $("didntBtn").classList.toggle("hidden", !revealed);
