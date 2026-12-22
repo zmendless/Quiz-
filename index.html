@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vocabulary Flashcards</title>
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbfc">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111214">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Flashcards">
 <style>
 @font-face {
   font-family: "Schibsted Grotesk";
@@ -23,120 +29,141 @@
 }
   :root {
     --bg: #fbfbfc; --surface: #ffffff; --text: #17191f; --muted: #5d6270; --line: #e2e4ea;
-    --accent: #1d5fd1; --good: #147a3b; --bad: #c22f27;
-    --on: #ffffff; --star: #e39b00; --tile: #eef0f4; --tile-edge: #cfd3dc;
+    --accent: #1d5fd1; --accent-hover: #174fb0; --good: #147a3b; --bad: #c22f27;
+    --on: #ffffff; --star: #b87a00; --tile: #eef0f4; --shade: rgb(23 25 31 / .28);
+    --ease: cubic-bezier(.16, 1, .3, 1);
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --bg: #111214; --surface: #1d1e21; --text: #ececef; --muted: #a3a7b0; --line: #303238;
-    --accent: #7aa7ff; --good: #4cc97a; --bad: #ff8079;
-    --on: #0d1117; --star: #ffc234; --tile: #292b30; --tile-edge: #3d4048; color-scheme: dark; }
+    :root {
+      --bg: #111214; --surface: #1d1e21; --text: #ececef; --muted: #a3a7b0; --line: #303238;
+      --accent: #7aa7ff; --accent-hover: #93b7ff; --good: #4cc97a; --bad: #ff8079;
+      --on: #0d1117; --star: #ffc234; --tile: #292b30; --shade: rgb(0 0 0 / .55);
+      color-scheme: dark;
+    }
   }
-  :root[data-theme="dark"] { --bg: #111214; --surface: #1d1e21; --text: #ececef; --muted: #a3a7b0; --line: #303238;
-    --accent: #7aa7ff; --good: #4cc97a; --bad: #ff8079;
-    --on: #0d1117; --star: #ffc234; --tile: #292b30; --tile-edge: #3d4048; color-scheme: dark; }
   * { box-sizing: border-box; }
+  html { scrollbar-color: var(--line) transparent; }
   body {
-    margin: 0; min-height: 100vh; color: var(--text);
-    background: var(--bg);
+    margin: 0; color: var(--text); background: var(--bg);
     font: 16px/1.45 "Schibsted Grotesk", system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
   ::selection { background: var(--accent); color: var(--on); }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 14px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)); }
+  .wrap { max-width: 680px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column;
+    padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
   .hidden { display: none !important; }
   button, select { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
   button:disabled { cursor: default; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  kbd { font: 600 11px/1 inherit; font-family: inherit; border: 0; padding: 0; color: inherit; }
+  .icon { display: block; width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
   /* toolbar */
-  .toolbar { display: flex; justify-content: center; align-items: center; gap: 4px; color: var(--muted); }
-  .tool { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px;
-    background: none; font-size: 14px; font-weight: 500; cursor: pointer; }
-  .tool:hover { background: var(--tile); }
-  .tool select { border: 0; background: none; font-weight: 700; padding: 4px 0; }
-  .tool option { color: var(--text); background: var(--surface); }
-  .tool input { position: absolute; opacity: 0; }
-  .tool:has(input:checked), .tool[aria-pressed="true"] { background: var(--tile); color: var(--text); }
-  .tool:has(input:focus-visible) { outline: 3px solid var(--accent); }
-  .tool:disabled { opacity: .45; }
+  .toolbar { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+  .toolbar select { height: 44px; margin-right: auto; margin-left: -4px; padding: 0 4px; border: 0; border-radius: 10px; background: none; font-weight: 600; }
+  .toolbar option { color: var(--text); background: var(--surface); }
+  .round { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted);
+    transition: background-color .2s, color .2s, opacity .2s; }
+  .toolbar .round:last-child { margin-right: -12px; }
+  .round[aria-pressed="true"] { color: var(--accent); }
+  .round:disabled { opacity: .35; }
 
   /* where you are */
-  .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 22px 0 8px; font-size: 14px; color: var(--muted); }
-  .meta span { font-variant-numeric: tabular-nums; }
-  .meta b { color: var(--text); font-weight: 700; }
-  .track { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
-  .track i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; transition: transform .35s cubic-bezier(.16,1,.3,1); }
-  #practiceBar { justify-content: center; margin-top: 12px; }
+  .track { height: 3px; margin-top: 10px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .track i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform .6s var(--ease); }
+  .meta { display: flex; justify-content: space-between; align-items: center; height: 44px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .leave { display: flex; align-items: center; gap: 6px; height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; background: none; transition: color .2s; }
+  .leave .icon { width: 16px; height: 16px; }
 
-  /* the word */
-  .stage { min-height: min(360px, 48vh); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 0; }
-  .tags { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 14px; font-weight: 700; }
-  .starBtn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; border: 0; border-radius: 50%; font-size: 22px; color: var(--muted); }
+  /* the word: it hangs from the middle line, so nothing below can push it */
+  main { flex: 1; display: grid; align-items: center; padding-bottom: 32px; }
+  main > * { grid-area: 1 / 1; min-width: 0; }
+  .stage { position: relative; display: grid; grid-template-rows: 1fr 1fr; min-height: clamp(260px, 50vh, 400px); text-align: center; }
+  .top { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
+  .under { min-width: 0; padding-top: 20px; }
+  .starBtn { margin-bottom: 8px; }
+  .starBtn .icon { transition: fill .25s; }
   .starBtn.on { color: var(--star); }
   .starBtn.on .icon { fill: currentColor; }
-  .question { margin: 4px 0 0; max-width: 100%; font-size: clamp(2rem, 8vw, 3.5rem); font-weight: 700; line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
-  .answer { max-width: 100%; min-height: 1.45em; margin-top: 22px; font-size: clamp(1.4rem, 5.5vw, 2rem); font-weight: 500; color: var(--accent); overflow-wrap: anywhere; }
-  .answer.tip { white-space: pre-wrap; }
+  .question { margin: 0; max-width: 100%; font-size: clamp(2rem, 8vw, 3.5rem); font-weight: 700; line-height: 1.1; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
+  .answer { min-height: 1.45em; font-size: clamp(1.4rem, 5.5vw, 2rem); font-weight: 500; color: var(--accent); text-wrap: balance; overflow-wrap: anywhere; transition: color .25s; }
   .answer.ok { color: var(--good); }
-  .heard { min-height: 1.5em; margin: 14px 0 0; font-size: 15px; color: var(--muted); }
-  .heard.ok { color: var(--good); font-weight: 700; }
+  .answer .w { display: inline-block; white-space: nowrap; margin: 0 .25em; }
+  .answer .l { display: inline-block; width: .84em; }
+  .heard { margin: 10px 0 0; font-size: 15px; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .ghost { position: absolute; inset: 0; pointer-events: none; }
+  .ghost .heard { visibility: hidden; }
 
   /* actions */
-  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .deal { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 10px; max-width: 420px; margin: 0 auto; }
+  .grades { grid-column: 2 / 4; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 20px;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-weight: 500; }
-  .btn { white-space: nowrap; }
-  #historyList .btn, .missed li { white-space: normal; }
-  .btn:active:not(:disabled) { transform: translateY(1px); }
-  .btn:hover:not(:disabled) { filter: brightness(1.06); }
-  .btn:disabled { opacity: .4; }
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; font-weight: 600;
+    transition: background-color .2s, border-color .2s, opacity .2s, transform .2s var(--ease); }
+  .btn.sq { padding: 0; }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+  .btn:disabled { opacity: .35; }
   .primary { background: var(--accent); border-color: var(--accent); color: var(--on); }
   .good { color: var(--good); }
   .bad { color: var(--bad); }
-  .small { min-height: 40px; padding: 0 14px; font-size: 14px; }
-  .deal .btn { flex: 1; max-width: 240px; }
-  .deal #prevBtn { flex: 0 0 auto; }
-  .react { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 24px; margin: 16px 0 0; font-size: 15px; color: var(--muted); text-align: center; }
-  .react.yes .icon { color: var(--good); }
-  .react.no .icon { color: var(--bad); }
+  @media (hover: hover) {
+    .round:hover:not(:disabled), .toolbar select:hover { background-color: var(--tile); }
+    .leave:hover { color: var(--text); }
+    .btn:hover:not(:disabled) { background-color: var(--tile); }
+    .primary:hover:not(:disabled) { background-color: var(--accent-hover); border-color: var(--accent-hover); }
+  }
 
   /* round end */
-  .end { flex-direction: column; align-items: center; text-align: center; display: flex; padding: 44px 0 20px; }
-  .end h2 { margin: 0 0 8px; font-size: clamp(2rem, 7vw, 3rem); line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
-  .end p { margin: 0; font-size: 18px; color: var(--muted); }
-  .end .actions { margin-top: 24px; }
-  .pile { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 22px 0; max-width: 480px; }
-  .pile i { width: 13px; height: 19px; border-radius: 3px; background: var(--bad); }
+  .end { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .end h2 { margin: 0; font-size: clamp(2rem, 7vw, 3rem); font-weight: 700; line-height: 1.1; letter-spacing: -.035em; text-wrap: balance; font-variant-numeric: tabular-nums; }
+  .end .btn { min-width: 160px; margin-top: 28px; }
+  .pile { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 24px 0; max-width: 400px; }
+  .pile i { width: 13px; height: 19px; border-radius: 3px; background: var(--accent); }
   .pile i.gone { background: var(--line); }
-  .missed { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 480px; max-height: 280px; overflow: auto; text-align: left; }
-  .missed li { display: flex; justify-content: space-between; gap: 16px; padding: 9px 2px; border-top: 1px solid var(--line); }
-  .missed li span { overflow-wrap: anywhere; }
-  .missed li span:last-child { text-align: right; font-weight: 700; }
-  .fan { position: relative; width: 130px; height: 96px; margin-bottom: 20px; }
+  .pile b { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+  .missed { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 440px; max-height: min(280px, 34vh); overflow: auto; text-align: left; scrollbar-width: thin; }
+  .missed li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 8px 10px 2px; border-top: 1px solid var(--line); }
+  .missed li:first-child { border-top: 0; }
+  .missed span { overflow-wrap: anywhere; }
+  .missed span:first-child { color: var(--muted); }
+  .missed span:last-child { text-align: right; font-weight: 600; }
+  .fan { position: relative; width: 130px; height: 96px; margin-bottom: 24px; }
   .fan i { position: absolute; left: 43px; top: 14px; width: 44px; height: 62px; border-radius: 7px; background: var(--tile);
-    border: 2px solid var(--tile-edge); box-shadow: 0 0 0 2px var(--bg); transform-origin: 50% 135%; transform: rotate(var(--a)); animation: fan .7s cubic-bezier(.16,1,.3,1) both; }
-  .fan i:last-child { background: var(--good); border-color: var(--good); }
-  @keyframes fan { from { transform: rotate(0deg); } }
+    border: 2px solid var(--line); box-shadow: 0 0 0 2px var(--bg); transform-origin: 50% 135%; transform: rotate(var(--a)); }
+  .fan i:last-child { background: var(--accent); border-color: var(--accent); }
 
-  /* below the fold */
-  .more { margin-top: 28px; border-top: 1px solid var(--line); }
-  .more summary { cursor: pointer; padding: 14px 2px; font-weight: 700; }
-  .more + .more { margin-top: 0; }
-  .more p { margin: 0 0 10px; color: var(--muted); max-width: 65ch; }
-  #historyList .btn { width: 100%; justify-content: flex-start; margin-bottom: 8px; text-align: left; }
-  .tools { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 14px; }
-  .confirmBar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 12px; border: 1px solid var(--bad); border-radius: 12px; background: var(--surface); font-weight: 600; }
-  .confirmBar div { display: flex; gap: 8px; }
+  /* menu */
+  .menu { width: min(400px, calc(100vw - 32px)); max-height: min(620px, calc(100dvh - 32px)); padding: 12px 20px 20px; overflow: auto; scrollbar-width: thin;
+    color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    opacity: 0; transform: translateY(12px);
+    transition: opacity .16s, transform .16s, display .16s allow-discrete, overlay .16s allow-discrete; }
+  .menu::backdrop { background: var(--shade); opacity: 0; transition: opacity .16s, display .16s allow-discrete, overlay .16s allow-discrete; }
+  .menu[open], .menu[open]::backdrop { opacity: 1; transform: none; transition-duration: .32s; transition-timing-function: var(--ease); }
+  @starting-style {
+    .menu[open] { opacity: 0; transform: translateY(12px); }
+    .menu[open]::backdrop { opacity: 0; }
+  }
+  .menu header { display: flex; justify-content: space-between; align-items: center; margin-right: -10px; }
+  .menu h2 { margin: 0; font-size: 18px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; min-height: 48px; padding: 8px 10px; margin: 0; border: 0; border-radius: 10px;
+    background: none; text-align: left; font-variant-numeric: tabular-nums; transition: background-color .2s; }
+  .row span:last-child:not(:first-child) { color: var(--muted); }
+  .row:disabled { opacity: .45; }
+  @media (hover: hover) { .row:hover:not(:disabled) { background: var(--tile); } }
+  .rows { margin: 0 -10px; }
+  .rows + .rows { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .rows:empty { display: none; }
+  .help { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+  .confirmBar p { margin: 16px 0; }
+  .confirmBar div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
 
-  @media (prefers-reduced-motion: reduce) { .fan i { animation: none; } .track i { transition: none; } }
-  @media (max-width: 560px) {
-    kbd, .keys, .wide-only { display: none; }
-    .tool { padding: 0 10px; }
-    .deal .btn { padding: 0 10px; max-width: none; }
-    .deal #prevBtn { width: 52px; padding: 0; }
+  @media (hover: none) { .keys { display: none; } }
+  @media (max-width: 560px) { .menu { margin-bottom: 16px; } }
+  @media (max-height: 480px) { .starBtn { margin-bottom: 0; } main { padding-bottom: 0; } .stage { min-height: 200px; } .under { padding-top: 8px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .track i { transition: none; }
+    .btn:active:not(:disabled), .menu { transform: none; }
+    @starting-style { .menu[open] { transform: none; } }
   }
 </style>
 </head>
@@ -144,87 +171,90 @@
 <div class="wrap">
 
   <div class="toolbar">
-    <label class="tool">List
-      <select id="listSel">
-        <option value="All">All</option>
-        <option value="L1">L1</option>
-        <option value="L2">L2</option>
-      </select>
-    </label>
-    <label class="tool"><input type="checkbox" id="shuffle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg> Shuffle</label>
-    <button class="tool" id="micBtn"></button>
-  </div>
-
-  <div class="meta">
-    <b id="roundName"></b>
-    <span><b id="pos">0 / 0</b> · ★ <b id="starCount">0</b> <span class="wide-only">starred</span></span>
+    <select id="listSel" aria-label="Word list">
+      <option value="All">All words</option>
+      <option value="L1">List 1</option>
+      <option value="L2">List 2</option>
+    </select>
+    <button class="round" id="shuffleBtn" aria-label="Shuffle" title="Shuffle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+    <button class="round" id="micBtn" aria-label="Voice"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="round" id="menuBtn" aria-label="Menu" title="Menu" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
   </div>
   <div class="track" aria-hidden="true"><i id="bar"></i></div>
-  <div class="actions hidden" id="practiceBar">
-    <button class="btn small" id="leaveBtn">Back to my test</button>
+  <div class="meta">
+    <span id="roundName"></span>
+    <button class="leave hidden" id="leaveBtn" aria-label="Leave practice" title="Leave practice"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Practice</button>
+    <span id="pos"></span>
   </div>
 
   <main>
   <!-- Card view -->
   <div id="cardView">
-    <div class="stage">
-      <div class="tags"><span id="badge"></span><button class="starBtn" id="starBtn" aria-label="Star this word" title="Star / unstar this word"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9Z"/></svg></button></div>
-      <h1 class="question" id="question" lang="tr"></h1>
-      <div class="answer" id="answer" aria-live="polite"></div>
-      <p class="heard" id="heard" aria-live="polite"></p>
+    <div class="stage" id="stage">
+      <div class="top">
+        <button class="round starBtn" id="starBtn" aria-label="Star this word" title="Star"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9Z"/></svg></button>
+        <h1 class="question" id="question" lang="tr"></h1>
+      </div>
+      <div class="under">
+        <div class="answer" id="answer" lang="en" aria-live="polite"></div>
+        <p class="heard" id="heard" aria-live="polite"></p>
+      </div>
     </div>
-    <div class="actions deal">
-      <button class="btn" id="prevBtn" aria-label="Previous word"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg><span class="wide-only">Previous</span></button>
-      <button class="btn primary" id="showBtn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> <span>Show<span class="wide-only"> English</span></span> <kbd>Space</kbd></button>
-      <button class="btn" id="tipBtn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M8.500 14.500a6 6 0 1 1 7 0c-.8.6-1 1.500-1 2.500h-5c0-1-.2-1.900-1-2.500Z"/></svg> Tip <kbd>T</kbd></button>
-      <button class="btn good" id="knewBtn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Got it <kbd>K</kbd></button>
-      <button class="btn bad" id="didntBtn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg> Not yet <kbd>D</kbd></button>
+    <div class="deal">
+      <button class="btn sq" id="prevBtn" aria-label="Previous word" title="Previous (←)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+      <button class="btn primary" id="showBtn" title="Show the English (Space)">Show</button>
+      <button class="btn sq" id="tipBtn" aria-label="Tip: one more letter" title="Tip (T)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M8.500 14.500a6 6 0 1 1 7 0c-.8.6-1 1.500-1 2.500h-5c0-1-.2-1.900-1-2.500Z"/></svg></button>
+      <div class="grades" id="grades">
+        <button class="btn good" id="knewBtn" title="Got it (K)">Got it</button>
+        <button class="btn bad" id="didntBtn" title="Not yet (D or Space)">Not yet</button>
+      </div>
     </div>
-    <p class="react" id="react" role="status"></p>
   </div>
 
   <!-- All words cleared -->
   <div id="doneView" class="end hidden">
-    <div class="fan" aria-hidden="true"><i style="--a:-40deg"></i><i style="--a:-20deg"></i><i style="--a:40deg"></i><i style="--a:20deg"></i><i style="--a:0deg"></i></div>
+    <div class="fan" id="fan" aria-hidden="true"><i style="--a:-40deg"></i><i style="--a:-20deg"></i><i style="--a:40deg"></i><i style="--a:20deg"></i><i style="--a:0deg"></i></div>
     <h2 id="doneTitle"></h2>
-    <p>Nothing left in the pile. Nice work!</p>
-    <div class="actions"><button class="btn primary" id="newCheckDoneBtn">Start again with every word</button></div>
+    <button class="btn" id="newCheckDoneBtn">Start again</button>
   </div>
 
   <!-- Summary view -->
   <div id="summaryView" class="end hidden">
     <h2 id="sumTitle"></h2>
-    <p id="sumText"></p>
     <div class="pile" id="pile" aria-hidden="true"></div>
     <ul class="missed" id="missed" aria-label="Words to go over again"></ul>
-    <div class="actions"><button class="btn primary" id="nextBtn"></button></div>
+    <button class="btn primary" id="nextBtn">Continue</button>
   </div>
   </main>
-
-  <details class="more">
-    <summary>History and extra practice</summary>
-    <div id="historyList"></div>
-    <div class="tools">
-      <button class="btn small" id="starredBtn"></button>
-      <button class="btn small" id="newCheckBtn">Start again with every word</button>
-      <button class="btn small" id="clearStars">Clear all stars</button>
-    </div>
-    <div class="confirmBar hidden" id="confirmBar">
-      <span id="confirmMsg"></span>
-      <div>
-        <button class="btn small bad" id="confirmYes">Yes</button>
-        <button class="btn small" id="confirmNo">Cancel</button>
-      </div>
-    </div>
-  </details>
-
-  <details class="more">
-    <summary>How this works</summary>
-    <p>First you try every word. The ones you miss get a ★ and come back for 3 practice rounds, then stay until you get them twice in a row.</p>
-    <p>With voice on, say the word in English, or say “tip”, “I don’t know” or “next”.</p>
-    <p class="keys">Keys: Space shows the English, then skips · T tip · S voice · K got it · D not yet · ← previous</p>
-  </details>
 </div>
+
+<dialog class="menu" id="menu" aria-labelledby="menuTitle" closedby="any">
+  <header>
+    <h2 id="menuTitle">Practise</h2>
+    <button class="round" id="closeBtn" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </header>
+  <div id="menuMain">
+    <div class="rows">
+      <button class="row" id="starredBtn"><span>Starred words</span><span id="starCount"></span></button>
+    </div>
+    <div class="rows" id="historyList"></div>
+    <div class="rows">
+      <button class="row hidden" id="installBtn">Install app</button>
+      <button class="row" id="newCheckBtn">Start again with every word</button>
+      <button class="row" id="clearStars">Clear all stars</button>
+    </div>
+    <p class="help">Missed words come back for 3 rounds, then stay until you know them twice in a row.</p>
+    <p class="help">With voice on, say the word in English, or “tip”, “I don’t know” or “next”.</p>
+    <p class="help keys">Space show, then not yet · K got it · D not yet · T tip · S voice · ← previous</p>
+  </div>
+  <div class="confirmBar hidden" id="confirmBar">
+    <p id="confirmMsg"></p>
+    <div>
+      <button class="btn" id="confirmNo">Cancel</button>
+      <button class="btn bad" id="confirmYes"></button>
+    </div>
+  </div>
+</dialog>
 
 <script>
 // ---------- Word lists (exactly as given) ----------
@@ -350,12 +380,10 @@ let session;          // { round, practice, history } for the selected list
 let revealed = false;
 let tip = { round: null, i: 0, n: 0 };   // letters shown and speech feedback for the current card
 let mic = null;                          // the speech recognizer while it is listening
-let reaction = null;                     // what to say about the card just answered
 const Recognizer = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 
 function save() {
   data.list = $("listSel").value;
-  data.shuffle = $("shuffle").checked;
   data.sessions[data.list] = session;
   try { localStorage.setItem(TEST_KEY, JSON.stringify(data)); } catch (e) {}
 }
@@ -374,7 +402,7 @@ function shuffleArr(a) {
 }
 // Shuffled, or in word-list order
 function ordered(keys) {
-  if ($("shuffle").checked) return shuffleArr(keys.slice());
+  if (data.shuffle) return shuffleArr(keys.slice());
   const set = new Set(keys);
   return [...BY_KEY.keys()].filter(k => set.has(k));
 }
@@ -384,8 +412,7 @@ function makeRound(n, keys, extra) {
   return { n, words: ordered(keys), i: 0, results: {}, prevFailed: [], ...extra };
 }
 const checkRound = n => makeRound(n, wordsInSelection().map(keyOf), { check: true });
-const roundTitle = r => r.title || "Round " + r.n + " · " +
-  (r.check ? "Try every word" : r.drill ? "Practise your misses, " + r.drill + " of " + DRILLS : "Get each one twice");
+const roundTitle = r => "Round " + r.n;
 const failedIn = r => r.words.filter(k => r.results[k]);
 
 // The round that follows r, or null when nothing is left
@@ -413,81 +440,146 @@ function load() {
 
 const current = () => session.practice || session.round;
 
+// ---------- Motion ----------
+// One idea throughout: words come into focus and drift out of it.
+// Nothing here is waited for; the page is already in its new state when these start.
+const EASE = "cubic-bezier(.16, 1, .3, 1)";
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const haze = (x, y) => still.matches ? { opacity: 0 }
+  : { opacity: 0, filter: "blur(6px)", transform: `translate(${x}px, ${y}px)` };
+function focusIn(el, ms, x = 0, y = 0, delay = 0) {
+  el.focusing?.cancel();
+  el.focusing = el.animate([haze(x, y), {}], { duration: ms, delay, easing: EASE, fill: "backwards" });
+}
+// Leaves a fading copy of the old card behind while the new one arrives
+function driftOut(x) {
+  document.querySelector(".ghost")?.remove();
+  const ghost = $("stage").cloneNode(true);
+  ghost.classList.add("ghost");
+  ghost.inert = true;
+  ghost.setAttribute("aria-hidden", "true");
+  for (const el of [ghost, ...ghost.querySelectorAll("[id]")]) { el.removeAttribute("id"); el.removeAttribute("aria-live"); }
+  $("stage").append(ghost);
+  ghost.animate([{}, haze(x, 0)], { duration: 200, easing: "ease-out", fill: "forwards" }).onfinish = () => ghost.remove();
+}
+// The bar takes the colour of the grade for a moment
+function tintBar(knew) {
+  $("bar").animate([{ background: `var(--${knew ? "good" : "bad"})` }, { background: "var(--accent)" }], { duration: 900, easing: "ease-in" });
+}
+// The known cards let go of the pile, all within about a second
+function dropKnown() {
+  const gone = $("pile").querySelectorAll(".gone");
+  gone.forEach((slot, i) => {
+    const card = slot.appendChild(document.createElement("b"));
+    card.animate([{}, still.matches ? { opacity: 0 } : { opacity: 0, transform: `translateY(34px) rotate(${i % 2 ? 14 : -14}deg)` }],
+      { duration: 480, delay: 320 + i / gone.length * 420, easing: "cubic-bezier(.5, 0, .8, .4)", fill: "both" }).onfinish = () => card.remove();
+  });
+}
+function openFan() {
+  if (still.matches) return;
+  for (const card of $("fan").children) card.animate([{ transform: "rotate(0deg)" }, {}], { duration: 900, delay: 120, easing: EASE, fill: "backwards" });
+}
+
 // ---------- Rendering ----------
+const VIEWS = { card: "cardView", summary: "summaryView", done: "doneView" };
+let seen = {};   // what the last render showed, so that only real changes move
+
+function setText(el, text) {
+  if (el.textContent === text) return false;
+  el.textContent = text;
+  return true;
+}
+
 function render() {
-  $("starCount").textContent = wordsInSelection().filter(isStarred).length;
-  renderHistory();
+  const r = current(), was = seen;
+  const view = !r ? "done" : r.i >= r.words.length ? "summary" : "card";
+  if (r && (tip.round !== r || tip.i !== r.i)) { stopListening(); tip = { round: r, i: r.i, n: 0 }; }
+  seen = { view, r, i: r ? r.i : 0, key: view === "card" ? r.words[r.i] : "", revealed, tips: tip.n };
+  const newRound = r !== was.r;
+  const newView = view !== was.view || (newRound && view !== "card");
+  const newCard = view === "card" && (newRound || seen.key !== was.key);
+  const way = !newRound && seen.i < was.i ? -1 : 1;
+  if (newCard && was.view === "card") driftOut(-14 * way);
 
-  const r = current();
-  const finished = !!r && r.i >= r.words.length;
-  $("cardView").classList.toggle("hidden", !r || finished);
-  $("summaryView").classList.toggle("hidden", !finished);
-  $("doneView").classList.toggle("hidden", !!r);
-  $("practiceBar").classList.toggle("hidden", !session.practice);
-  $("roundName").textContent = r ? roundTitle(r) : "All done";
-  // A test that began with starred words only never checked the others
-  if (!r) $("doneTitle").textContent = session.history.some(h => h.check)
-    ? "You know all " + wordsInSelection().length + " words." : "Pile cleared!";
+  for (const v in VIEWS) $(VIEWS[v]).classList.toggle("hidden", v !== view);
+  $("roundName").classList.toggle("hidden", !!session.practice);
+  $("leaveBtn").classList.toggle("hidden", !session.practice);
+  setText($("roundName"), r ? roundTitle(r) : "");
+  setText($("pos"), !r ? "" : Math.min(r.i + 1, r.words.length) + " / " + r.words.length);
+  $("shuffleBtn").setAttribute("aria-pressed", !!data.shuffle);
 
-  $("bar").style.transform = "scaleX(" + (r ? r.i / r.words.length : 1) + ")";
-  if (!r) { stopListening(); renderMic(); $("pos").textContent = "0 / 0"; return; }
+  // A new round starts its bar afresh instead of running backwards
+  const bar = $("bar");
+  if (newRound) bar.style.transition = "none";
+  bar.style.transform = "scaleX(" + (r ? r.i / r.words.length : 1) + ")";
+  if (newRound) { bar.offsetWidth; bar.style.transition = ""; }
 
-  if (tip.round !== r || tip.i !== r.i) { stopListening(); tip = { round: r, i: r.i, n: 0 }; }
-  const said = !revealed && !tip.n && reaction && reaction.round === r && reaction.i === r.i ? reaction : null;
-  $("react").innerHTML = said ? (said.knew ? CHECK : CROSS) + "<span></span>" : "";
-  if (said) $("react").lastChild.textContent = said.text;
-  $("react").className = "react " + (said ? said.knew ? "yes" : "no" : "");
-  if (finished) {
-    renderMic();   // still listens, for "next"
-    $("pos").textContent = r.words.length + " / " + r.words.length;
-    renderSummary(r);
-    $("nextBtn").textContent = session.practice ? "Back to my test" : "Keep going";
-    return;
+  if (view === "card") renderCard(r, was, newCard, way);
+  else if (newView) {
+    if (view === "summary") { renderSummary(r); dropKnown(); }
+    else {
+      stopListening();
+      // A test that began with starred words only never checked the others
+      setText($("doneTitle"), session.history.some(h => h.check) ? "You know all " + wordsInSelection().length + " words" : "Pile cleared");
+      openFan();
+    }
+    focusIn($(VIEWS[view]), 600, 0, 10);
   }
+  renderMic();
 
+  // Keyboard focus moves on when its button has just gone away
+  const at = document.activeElement;
+  if (at?.closest("main") && (!at.offsetParent || at.disabled))
+    ["didntBtn", "showBtn", "nextBtn", "newCheckDoneBtn"].map($).find(b => b.offsetParent)?.focus();
+}
+
+function renderCard(r, was, newCard, way) {
   const w = BY_KEY.get(r.words[r.i]);
-  $("pos").textContent = (r.i + 1) + " / " + r.words.length;
-  $("badge").textContent = w.list;
-
   const starred = isStarred(w);
-  $("question").textContent = w.tr;
+  setText($("question"), w.tr);
   $("starBtn").classList.toggle("on", starred);
   $("starBtn").setAttribute("aria-pressed", starred);
-
-  const letters = (w.en.match(/\p{L}/gu) || []).length;
-  renderAnswer(w, tip.n);
+  if (newCard || was.revealed !== revealed || was.tips !== tip.n) renderAnswer(w, tip.n);
+  $("answer").classList.toggle("ok", !!tip.ok);
   // Show and Tip until the answer is out, then the two grades
   for (const id of ["showBtn", "tipBtn"]) $(id).classList.toggle("hidden", revealed);
-  for (const id of ["knewBtn", "didntBtn"]) $(id).classList.toggle("hidden", !revealed);
-  $("tipBtn").disabled = tip.n >= letters;   // off once every letter is out
+  $("grades").classList.toggle("hidden", !revealed);
+  $("tipBtn").disabled = tip.n >= (w.en.match(/\p{L}/gu) || []).length;   // off once every letter is out
   $("prevBtn").disabled = r.i === 0;
-  renderMic();
+
+  if (newCard) focusIn($("question").parentElement, 420, 14 * way);   // with its star
+  if (newCard && was.view !== "card") focusIn($("cardView"), 420);
+  if (revealed && (newCard || !was.revealed)) { focusIn($("answer"), 380, 0, -8); focusIn($("grades"), 260); }
+  if (!revealed && was.revealed) focusIn($("showBtn"), 260);
+  if (!revealed && tip.n > (newCard ? 0 : was.tips)) focusIn($("answer").querySelectorAll(".given")[tip.n - 1], 320, 0, 6);
 }
 
-// The full word, or the letters given so far with blanks for the rest
+// The full word, or the letters given so far with blanks for the rest.
+// Every letter keeps a slot of its own, so the ones already out stay where they are.
 function renderAnswer(w, count) {
+  if (revealed || !count) { $("answer").textContent = revealed ? w.en : ""; return; }
   let left = count;
-  const masked = [...w.en].map(c => /\p{L}/u.test(c) && left-- <= 0 ? "_" : c);
-  const hinting = !revealed && tip.n > 0;
-  $("answer").textContent = revealed ? w.en : hinting ? masked.join(" ") : "";
-  $("answer").classList.toggle("tip", hinting);
-  $("answer").classList.toggle("ok", !!tip.ok);
+  $("answer").replaceChildren(...w.en.split(" ").flatMap(word => {
+    const box = document.createElement("span");
+    box.className = "w";
+    for (const c of word) {
+      if (!/\p{L}/u.test(c)) { box.append(c); continue; }
+      const slot = box.appendChild(document.createElement("span"));
+      const given = left-- > 0;
+      slot.className = given ? "l given" : "l";
+      slot.textContent = given ? c : "_";
+    }
+    return [box, " "];
+  }));
 }
 
+// One little card per word of the round: the known ones leave it, the missed ones stay
 function renderSummary(r) {
-  const failed = failedIn(r), now = failed.length, got = r.words.length - now;
-  // Only the round right before this one in the same test is a fair comparison
-  const last = session.history.at(-1);
-  const before = !session.practice && !r.check && last && last.n === r.n - 1 ? last.failed : 0;
-  const shrunk = now < before;
-  $("sumTitle").textContent = !now ? "Clean round!" : shrunk ? "Your pile is shrinking." : "Round done.";
-  $("sumText").textContent = !now ? "You got all " + r.words.length + "."
-    : "You got " + got + " of " + r.words.length + ". " + now + " to go over again" +
-      (shrunk ? ", down from " + before + "." : ".");
-  // One little card per missed word; dashed ones have left the pile since last round
-  $("pile").replaceChildren(...Array.from({ length: Math.max(now, before) }, (_, i) => {
+  const failed = failedIn(r), total = r.words.length;
+  $("sumTitle").textContent = (total - failed.length) + " of " + total;
+  $("pile").replaceChildren(...r.words.map(k => {
     const c = document.createElement("i");
-    if (i >= now) c.className = "gone";
+    if (!r.results[k]) c.className = "gone";
     return c;
   }));
   $("missed").replaceChildren(...failed.map(k => {
@@ -499,22 +591,18 @@ function renderSummary(r) {
     }
     return li;
   }));
+  $("missed").scrollTop = 0;
 }
 
-const CHECK = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-const CROSS = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
-const MIC = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 function renderMic() {
-  const supported = !!Recognizer();
+  const supported = !!Recognizer(), on = !!data.voice && supported;
   // In voice mode every unanswered card listens by itself
   if (tip.ok) stopListening();
-  else if (data.voice && supported && !mic && current()) startListening();
-  if (revealed && !tip.ok) tip.heard = data.voice && supported ? "Say “next” or press Space." : "";
-  $("micBtn").innerHTML = MIC + (data.voice && supported ? "Voice on" : "Voice") + " <kbd>S</kbd>";
-  $("micBtn").setAttribute("aria-pressed", !!(data.voice && supported));
+  else if (on && !mic && current() && !$("menu").open) startListening();
+  $("micBtn").setAttribute("aria-pressed", on);
   $("micBtn").disabled = !supported;
-  $("heard").textContent = tip.heard || (supported ? "" : "Voice needs Google Chrome.");
-  $("heard").classList.toggle("ok", !!tip.ok);
+  $("micBtn").title = supported ? "Voice (S)" : "Voice needs Google Chrome";
+  if (setText($("heard"), tip.heard || "") && tip.heard) focusIn($("heard"), 260);
 }
 
 // ---------- Voice ----------
@@ -573,7 +661,7 @@ function startListening() {
     if (!ok && unsure) {
       return reveal();
     }
-    tip.heard = tip.ok ? "✓ Correct!" : "I heard “" + said[0] + "”. Say it again, or press Space.";
+    tip.heard = tip.ok ? "" : "“" + said[0] + "”? Try again";
     if (tip.ok) {
       // Show the answer briefly, then move on as "I knew it"
       revealed = true;
@@ -595,29 +683,31 @@ function startListening() {
     render();
   };
   m.onend = () => { if (mic === m) { mic = null; render(); } };
-  tip.heard = tip.heard || "Listening… say it in English.";
   m.start();
 }
 
-function renderHistory() {
+function renderMenu() {
   $("historyList").replaceChildren(...session.history.slice().reverse().map(h => {
     const b = document.createElement("button");
-    b.className = "btn small";
-    b.textContent = roundTitle(h) + " — " + h.words.length + " words, " + h.failed + " missed";
-    b.onclick = () => practise(roundTitle(h), h.words);
+    b.className = "row";
+    for (const text of [roundTitle(h), h.words.length - h.failed + " of " + h.words.length])
+      b.appendChild(document.createElement("span")).textContent = text;
+    b.onclick = () => practise(h.words);
     return b;
   }));
   const n = wordsInSelection().filter(isStarred).length;
-  $("starredBtn").textContent = "Practise starred words (" + n + ")";
+  $("starCount").textContent = n;
   $("starredBtn").disabled = !n;
+  $("clearStars").disabled = !stars.size;
 }
 
 // ---------- Actions ----------
-function practise(title, keys) {
+function practise(keys) {
   const words = keys.filter(k => BY_KEY.has(k));
   if (!words.length) return;
-  session.practice = makeRound(0, words, { title: "Practice: " + title.replace(/^Practice: /, "") });
+  session.practice = makeRound(0, words);
   revealed = false;
+  $("menu").close();
   save();
   render();
 }
@@ -641,6 +731,7 @@ function reveal() {
   const r = current();
   if (!r || r.i >= r.words.length || revealed) return;
   revealed = true;
+  tip.heard = "";
   render();
 }
 function giveTip() {
@@ -658,19 +749,14 @@ function answer(knew) {
   if (!knew) setStar(w, true);   // knowing it never removes a star
   r.i++;
   revealed = false;
-  react(r, w, knew);
   save();
   render();
-}
-// Kept in memory only, so it vanishes on reload or when you move elsewhere
-function react(r, w, knew) {
-  reaction = { round: r, i: r.i, knew, text: knew ? w.en : w.en + " · it’ll come back" };
+  tintBar(knew);
 }
 function prev() {
   const r = current();
   if (!r || r.i === 0) return;
   r.i--;
-  reaction = null;
   revealed = false;
   save();
   render();
@@ -681,12 +767,31 @@ function toggleStar() {
   const w = BY_KEY.get(r.words[r.i]);
   setStar(w, !isStarred(w));
   render();
+  if (!still.matches) $("starBtn").firstElementChild.animate([{ transform: "scale(.7)" }, {}], { duration: 360, easing: EASE });
 }
+// The menu turns into the question, and back again on Cancel
 let onConfirm;
-function ask(message, action) {
+function ask(title, message, action) {
+  $("confirmYes").classList.toggle("hidden", !action);   // without an action it is only a note
+  $("confirmNo").textContent = action ? "Cancel" : "Back";
+  $("menuTitle").textContent = title;
+  $("confirmYes").textContent = title;
   $("confirmMsg").textContent = message;
   onConfirm = action;
-  $("confirmBar").classList.remove("hidden");
+  showConfirm(true);
+  $("confirmNo").focus();
+}
+function showConfirm(on) {
+  $("menuMain").classList.toggle("hidden", on);
+  $("confirmBar").classList.toggle("hidden", !on);
+  if (!on) $("menuTitle").textContent = "Practise";
+  if ($("menu").open) focusIn($(on ? "confirmBar" : "menuMain"), 260);
+}
+function openMenu() {
+  stopListening();
+  showConfirm(false);
+  renderMenu();
+  $("menu").showModal();
 }
 function newCheck() {
   const last = session.history.at(-1);
@@ -698,50 +803,59 @@ function newCheck() {
 }
 
 // ---------- Events ----------
-// Show and Tip swap places with the grades: a double tap must not carry through to the other set
+// Show and Tip swap places with the grades: a double tap must not carry through to the other set.
+// Keyboard presses (detail 0) are deliberate and always count.
 let swappedAt = -1000;
-const settled = () => performance.now() - swappedAt > 350;
+const settled = e => !e.detail || performance.now() - swappedAt > 350;
 const swap = () => { swappedAt = performance.now(); };
-$("showBtn").onclick = () => { if (settled()) { swap(); reveal(); } };
-const grade = knew => { if (settled()) { swap(); answer(knew); } };
-$("tipBtn").onclick = () => { if (settled()) giveTip(); };
+$("showBtn").onclick = e => { if (settled(e)) { swap(); reveal(); } };
+const grade = (e, knew) => { if (settled(e)) { swap(); answer(knew); } };
+$("tipBtn").onclick = e => { if (settled(e)) giveTip(); };
 $("micBtn").onclick = toggleVoice;
-$("knewBtn").onclick = () => grade(true);
-$("didntBtn").onclick = () => grade(false);
+$("knewBtn").onclick = e => grade(e, true);
+$("didntBtn").onclick = e => grade(e, false);
 $("prevBtn").onclick = prev;
 $("starBtn").onclick = toggleStar;
 $("nextBtn").onclick = continueTest;
 $("leaveBtn").onclick = leavePractice;
-$("starredBtn").onclick = () => practise("starred words", wordsInSelection().filter(isStarred).map(keyOf));
-$("newCheckBtn").onclick = () => ask("Start over with every word? Your current round is replaced; history and stars stay.", newCheck);
+let menuTapped = false;
+$("menuBtn").onclick = e => { menuTapped = !!e.detail; openMenu(); };
+$("closeBtn").onclick = () => $("menu").close();
+$("menu").onclose = () => {
+  if (menuTapped) document.activeElement?.blur();
+  render();   // voice picks up again
+};
+$("starredBtn").onclick = () => practise(wordsInSelection().filter(isStarred).map(keyOf));
+$("newCheckBtn").onclick = () => ask("Start again", "Your current round is replaced. History and stars stay.", newCheck);
 $("newCheckDoneBtn").onclick = newCheck;
-$("listSel").onchange = () => { $("listSel").blur(); $("confirmBar").classList.add("hidden"); load(); data.list = $("listSel").value; save(); };
+$("listSel").onchange = () => { $("listSel").blur(); load(); data.list = $("listSel").value; save(); };
 // Reorder only the cards not yet reached
-$("shuffle").onchange = () => {
-  $("shuffle").blur();
+$("shuffleBtn").onclick = () => {
+  data.shuffle = !data.shuffle;
   const r = current();
   if (r) r.words = r.words.slice(0, r.i).concat(ordered(r.words.slice(r.i)));
   revealed = false;
   save();
   render();
 };
-$("clearStars").onclick = () => ask("Remove all stars from every list? Your tests stay.", () => {
+$("clearStars").onclick = () => ask("Clear stars", "This removes the stars from every list. Your rounds stay.", () => {
   stars.clear();
   saveStars();
   render();
 });
-$("confirmNo").onclick = () => $("confirmBar").classList.add("hidden");
+$("confirmNo").onclick = () => { showConfirm(false); $("closeBtn").focus(); };
 $("confirmYes").onclick = () => {
-  $("confirmBar").classList.add("hidden");
+  $("menu").close();
   onConfirm();
 };
 
 document.addEventListener("keydown", e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || $("menu").open) return;
   const tag = (e.target.tagName || "").toLowerCase();
   if (tag === "select" || tag === "input" || tag === "summary") return;
   const k = e.key;
   if (k === " " || k === "Spacebar") {
+    if (tag === "button") return;   // a focused button does its own job
     e.preventDefault();
     const r = current();
     if (e.repeat || !r) return;
@@ -756,13 +870,31 @@ document.addEventListener("keydown", e => {
   else if (k === "ArrowLeft") { e.preventDefault(); prev(); }
 });
 
-// Keep focus off buttons so Space doesn't "click" the last-pressed button
+// After a tap or click no button keeps focus, so Space goes to the word and not to that button
 document.addEventListener("click", e => {
-  e.target.closest("button")?.blur();
+  if (e.detail && !$("menu").open) document.activeElement?.closest("button")?.blur();
 });
 
+// ---------- Installing as an app ----------
+// Chrome and Edge hand over their install prompt; on iPhone and iPad it is only in the Share menu
+let installPrompt = null;
+const onIOS = navigator.standalone === false;
+$("installBtn").classList.toggle("hidden", !onIOS);
+addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  installPrompt = e;
+  $("installBtn").classList.remove("hidden");
+});
+addEventListener("appinstalled", () => { installPrompt = null; $("installBtn").classList.add("hidden"); });
+$("installBtn").onclick = () => {
+  if (!installPrompt) return ask("Install app", "Tap Share in your browser, then “Add to Home Screen”.");
+  installPrompt.prompt();
+  installPrompt = null;   // each prompt works once
+  $("installBtn").classList.add("hidden");
+};
+navigator.serviceWorker?.register("sw.js").catch(() => {});   // without it the page still works online
+
 $("listSel").value = data.list || "All";
-$("shuffle").checked = !!data.shuffle;
 load();
 </script>
 <!--

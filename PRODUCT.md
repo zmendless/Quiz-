@@ -13,7 +13,7 @@ The author and their classmates, learning English vocabulary for Unit 4 from Tur
 Learn every word on the list: a check round tests all words, missed words are drilled three times, then stay until known two rounds in a row.
 
 ## Capabilities and Constraints
-- One `index.html`, served locally by `start.sh`; progress and stars live in the browser's localStorage.
+- One `index.html`, on GitHub Pages and served locally by `start.sh`; installable as an app and works offline (`manifest.webmanifest`, `sw.js`); progress and stars live in the browser's localStorage.
 - Keyboard shortcuts and touch buttons; optional voice answers (Google Chrome, needs internet).
 - No sounds.
 
